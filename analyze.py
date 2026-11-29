@@ -2860,7 +2860,7 @@ def _system_reliability():
             recent = f.readlines()[-3000:]
         bad_lines = sum(1 for l in recent if "Traceback" in l)
         log_pts = max(0.0, 10 - bad_lines * 2)
-    except FileNotFoundError:
+    except OSError:
         pass
 
     return round(cron_pts + log_pts, 1), {"cron_pts": cron_pts, "log_pts": log_pts}
