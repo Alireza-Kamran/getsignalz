@@ -75,6 +75,14 @@ failed on every real close; it now snapshots at start. Fixed a permission regres
 
 ---
 
+## v1.68.13 — 2026-12-01
+
+**Stats:** 50 trades · WR: 34% · P&L: +62.9%
+
+No changes — all parameters within target bounds.
+
+---
+
 ## v1.68.12 — 2026-11-30
 
 **Stats:** 50 trades · WR: 34% · P&L: +62.9%
