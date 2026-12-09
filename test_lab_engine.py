@@ -4,13 +4,15 @@ Synthetic bars only -- no network, no cache. Each check pins one rule that a
 past backtest in this project got wrong and paid for.
 """
 import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
+import os
 import sys
 import tempfile
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 from lab import engine, validate as v
 from lab.strats import common, trend
 

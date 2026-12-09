@@ -7,10 +7,12 @@ except-clause swallowed into a silent mid-price fallback -- so the caller that
 most needs a real fill (a position closed while the bot was DOWN) quietly never
 got one. These assertions pin the since_ms actually handed to get_close_fill.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import types
 from datetime import datetime, timezone
 
-SRC = "/root/trade/live.py"
+SRC = os.path.join(ROOT, "live.py")
 
 
 def _load_exit_price(calls):

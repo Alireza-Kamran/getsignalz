@@ -21,8 +21,10 @@ it is not the fact. See [[reference_classify_by_invariant]].
 
 Run: python3 test_signal_join.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import analyze
 from analyze import _entry_bands, _edge_confidence, SIGNAL_LOG_FROM

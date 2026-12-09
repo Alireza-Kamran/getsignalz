@@ -38,9 +38,11 @@ the shapes that would let a bad parse look like a good night. The
 brain FAILED must never be counted among the nights it ran, and a night whose
 wording cannot distinguish the two must be counted as NEITHER.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys, json, subprocess
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 import ai_brain
 import analyze
 

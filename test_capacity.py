@@ -33,10 +33,12 @@ Three kinds of assertion, deliberately:
 
 Run: python3 test_capacity.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 from datetime import datetime, timedelta
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import analyze
 import strategy2
@@ -177,7 +179,7 @@ check("qualifying rates are computed per-bucket, not pooled",
 
 
 # ── 6. live.py must LOG the block; the reconstruction is not the record ───
-LIVE_SRC = _strip_comments(open("/root/trade/live.py").read())
+LIVE_SRC = _strip_comments(open(os.path.join(ROOT, "live.py")).read())
 check("live.py has an else on the MAX_TRADES gate",
       "if s2_at_risk < strategy2.MAX_TRADES:" in LIVE_SRC
       and "book full" in LIVE_SRC)
@@ -194,7 +196,7 @@ check("position age is guarded on type, not assumed",
 
 
 # ── 7. The report section must exist and must state its own bound ────────
-ANALYZE_SRC = open("/root/trade/analyze.py").read()
+ANALYZE_SRC = open(os.path.join(ROOT, "analyze.py")).read()
 check("report prints a CAPACITY section", "── CAPACITY (MAX_TRADES=" in ANALYZE_SRC)
 check("report states RSI+ADX is an upper bound",
       "UPPER bound on qualifying" in ANALYZE_SRC)

@@ -30,10 +30,12 @@ override was silently discarded and launched a real trading session.
 
 Run: python3 test_dust_close.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import re
 import sys
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 FAILED = []
 PASSED = 0
@@ -210,7 +212,7 @@ check("flatten failed: owner DMed", len(DMS) == 1 and "venue 502" in DMS[0])
 live.close_trade = _fake_close
 
 # ── 8. SOURCE ORDER -- the part no stub can catch ────────────────────────────
-src = open("/root/trade/live.py").read()
+src = open(os.path.join(ROOT, "live.py")).read()
 loop = src[src.index("def run("):]
 loop = "\n".join(l for l in loop.splitlines() if not l.strip().startswith("#"))
 
@@ -235,7 +237,7 @@ check("source: restore reads size_orig before size is overwritten",
 check("source: restore persists size_orig back to state",
       't["size_orig"] = _open_trades[coin]["size_orig"]' in src)
 check("source: register_position records size_orig",
-      '"size_orig": size,' in open("/root/trade/tracker.py").read())
+      '"size_orig": size,' in open(os.path.join(ROOT, "tracker.py")).read())
 
 # The residue must never be classified by a dollar amount -- $10 is dust on BTC
 # and a whole position on DOGE. Pin that the thresholds are ratios.
@@ -262,7 +264,7 @@ check(f"which books the real loss ({_pnl}), not the residue's",
       abs(_pnl + 7.44) < 0.02)
 check("source: close_position reads size_orig",
       'abs(_num(t.get("size_orig")) or t.get("size") or 0)'
-      in open("/root/trade/tracker.py").read())
+      in open(os.path.join(ROOT, "tracker.py")).read())
 check("_num coerces a str/None size without raising",
       _tk._num("0.004") == 0.004 and _tk._num(None) == 0.0)
 

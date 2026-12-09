@@ -19,12 +19,14 @@ The two assertions that matter pull in opposite directions:
 Run: python3 test_git_add_new.py
 """
 import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 from review import _untracked_source, version_push
 
@@ -125,7 +127,7 @@ finally:
 
 # ── SOURCE ORDER: the guard against a bare `git add` ─────────────────────────
 # _git("add") with no paths exits non-zero. The call must be conditional.
-SRC = open("/root/trade/review.py").read()
+SRC = open(os.path.join(ROOT, "review.py")).read()
 # Match the `def` line without its parameter list. version_push gained
 # (repo, do_push) on 2026-09-20 so it could be exercised against a scratch
 # repo, and a needle pinned to the empty-parens spelling took this whole
@@ -143,7 +145,7 @@ check("add -u is still there (this supplements, not replaces)",
 check("NOT switched to the unsafe blanket add -A", '"add", "-A"' not in SRC)
 
 # ── The live repo: the files that prompted this must now be committable ──────
-real_root = "/root/trade"
+real_root = ROOT
 real = git_in(real_root)
 live_new = _untracked_source(real)
 check("live repo: no env/secret file listed",

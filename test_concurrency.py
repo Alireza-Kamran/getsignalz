@@ -20,9 +20,11 @@ the cases below are the ones that would do it:
 
 Run: python3 test_concurrency.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 from analyze import _concurrency
 

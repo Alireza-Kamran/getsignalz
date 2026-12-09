@@ -32,12 +32,14 @@ Three kinds of assertion here, deliberately:
 Run: python3 test_scan_coverage.py
 """
 import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
+import os
 import re
 import sys
 import tempfile
 from datetime import datetime
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import analyze
 import strategy2
@@ -67,7 +69,7 @@ def _strip_comments(src):
     return "\n".join(out)
 
 
-LIVE_SRC = _strip_comments(open("/root/trade/live.py").read())
+LIVE_SRC = _strip_comments(open(os.path.join(ROOT, "live.py")).read())
 
 
 # ── 1. The watchlists genuinely differ (the premise of the whole fix) ────────

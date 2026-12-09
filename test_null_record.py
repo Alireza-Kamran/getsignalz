@@ -24,8 +24,10 @@ trace in the CHANGELOG, so nothing connected the four symptoms to one cause.
 These tests are shaped around the DATA, not the functions: a record with the
 awkward shape goes in, and every reader must survive it and say something true.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys, json, copy
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 from datetime import datetime
 import analyze
@@ -36,7 +38,7 @@ PASS = FAIL = 0
 # exists to prove THIS TEST did not mutate the live book -- pinning it to a
 # literal count made it fail every time a real trade closed instead, which is
 # the opposite of a useful invariant.
-_LIVE_COUNT_AT_START = len(json.load(open("/root/trade/state.json"))["closed_trades"])
+_LIVE_COUNT_AT_START = len(json.load(open(os.path.join(ROOT, "state.json")))["closed_trades"])
 
 
 def check(label, cond):
@@ -187,7 +189,7 @@ except Exception:
 
 
 print("\n── the live book is untouched by this test ──")
-live = json.load(open("/root/trade/state.json"))
+live = json.load(open(os.path.join(ROOT, "state.json")))
 check("state.json still parses", isinstance(live.get("closed_trades"), list))
 check(f"state.json trade count unchanged ({_LIVE_COUNT_AT_START})",
       len(live["closed_trades"]) == _LIVE_COUNT_AT_START)

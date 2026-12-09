@@ -16,6 +16,8 @@ stubbed call sites, missed a third writer one level down, and wrote its fixture
 over the live state.json, disabling the ratchet on an open position for 24h.
 Case 7 below sha256s the production files to prove this suite never touches them.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import hashlib
 import os
 import pathlib
@@ -24,9 +26,9 @@ import subprocess
 import tempfile
 from datetime import datetime, timedelta, timezone
 
-SCRIPT = "/root/trade/self_improve.sh"
-REAL_LOG = "/root/trade/selflearn.log"
-REAL_MARKER = "/root/trade/.last_session"
+SCRIPT = os.path.join(ROOT, "self_improve.sh")
+REAL_LOG = os.path.join(ROOT, "selflearn.log")
+REAL_MARKER = os.path.join(ROOT, ".last_session")
 
 TODAY = datetime.now(timezone.utc).strftime("%Y-%m-%d")
 YDAY = (datetime.now(timezone.utc) - timedelta(days=1)).strftime("%Y-%m-%d")

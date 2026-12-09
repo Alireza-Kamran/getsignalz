@@ -22,8 +22,10 @@ through to the empty skeleton, which reads to every caller as "no open positions
 and no history", so the bot would open new trades on top of forgotten ones and
 rewrite the stats from zero. A file that cannot be read must be loud.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import json, os, shutil, sys, tempfile
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 PASS = FAIL = 0
 
@@ -38,7 +40,7 @@ def check(label, cond):
 
 import io_safe
 
-_LIVE = "/root/trade/state.json"
+_LIVE = os.path.join(ROOT, "state.json")
 _LIVE_BEFORE = open(_LIVE).read()          # this test must not touch the book
 TMP = tempfile.mkdtemp(prefix="atomic_test_")
 P = os.path.join(TMP, "state.json")

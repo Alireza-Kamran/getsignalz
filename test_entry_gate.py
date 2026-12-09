@@ -21,8 +21,10 @@ Four independent defects lined up to produce that:
   4. build_df's staleness test needed THREE identical closes; NEAR had two, and
      the real tell was that its newest bar was a whole candle behind the clock.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys, types, time
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 PASS = FAIL = 0
 
@@ -77,7 +79,7 @@ check("cooldown matches the declared constant",
       abs(remaining - live.ENTRY_FAIL_COOLDOWN_S) < 5)
 
 print("\n── 3. the channel post is gated on the order, not the signal ──")
-src = open("/root/trade/live.py").read()
+src = open(os.path.join(ROOT, "live.py")).read()
 s2 = src[src.index("res2  = open_trade("):src.index("log_trade_open(c2")]
 check("S2: open_trade is called before send_signal",
       s2.index("open_trade(") < s2.index("tg.send_signal("))

@@ -52,10 +52,12 @@ Three kinds of assertion:
 
 Run: python3 test_stall_cause.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 from datetime import datetime, timedelta
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import analyze
 
@@ -204,7 +206,7 @@ except Exception as e:                                   # pragma: no cover
 
 
 # ── FORMAT: the report must not re-derive the totals by summing rows ──
-_src = _strip_comments(open("/root/trade/analyze.py").read())
+_src = _strip_comments(open(os.path.join(ROOT, "analyze.py")).read())
 check("report buckets stall time by cause",
       "_bucket[_c] += _l" in _src)
 check("report keys the totals on the stall event, not the row",

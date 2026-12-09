@@ -6,10 +6,12 @@ run this test wrote four phantom ERROR lines straight into the operational log
 state. Detach every handler before touching anything, and stub tg so no
 Telegram message is ever sent.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 import time
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 import live
 
 live.logger.remove()      # loguru: drops the stdout sink AND the bot.log sink
@@ -170,7 +172,7 @@ print("12. the scan marker sits ABOVE the off-session gate in run()")
 # lived only below `if not in_session(h): continue`, which returns to the top of
 # the loop for 11h a night (00:00-11:00 UTC). No amount of stubbing catches an
 # ordering mistake, so assert the ordering.
-src = open("/root/trade/live.py").read()
+src = open(os.path.join(ROOT, "live.py")).read()
 i_mark = src.find("if states:\n                _mark_scan_ok()")
 i_gate = src.find("if not in_session(h):")
 check("marker present after the scan loop", i_mark != -1)

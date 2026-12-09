@@ -9,8 +9,10 @@ running (PID 727691). Exiting." followed 32 s later by a systemd restart.
 Pins: own pid -> proceed; live foreign pid -> exit; dead pid -> proceed;
 corrupt file -> proceed. Runs against a temp lockfile, never the real one.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import os, sys, tempfile
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 import live
 
 passed = failed = 0

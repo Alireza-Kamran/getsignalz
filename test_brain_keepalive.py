@@ -19,12 +19,14 @@ Three things are pinned:
 
 Run: python3 test_brain_keepalive.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import re
 import subprocess
 import sys
 import time
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import ai_brain
 
@@ -94,9 +96,9 @@ check(f"timeout honoured promptly ({time.monotonic()-t0:.1f}s)",
       time.monotonic() - t0 < 5)
 
 # ── 4. plumbing: review hook -> live._manage_book, in the loop's order ───────
-REV = open("/root/trade/review.py").read()
-LIVE = open("/root/trade/live.py").read()
-AIB = open("/root/trade/ai_brain.py").read()
+REV = open(os.path.join(ROOT, "review.py")).read()
+LIVE = open(os.path.join(ROOT, "live.py")).read()
+AIB = open(os.path.join(ROOT, "ai_brain.py")).read()
 
 
 def _code(src):

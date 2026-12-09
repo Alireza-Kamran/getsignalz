@@ -19,8 +19,10 @@ and raises. The entry path never was. These tests pin both halves: open_trade
 refuses to return a position it could not protect, and _verify_stops notices one
 that loses its stop later.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys, types
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 PASS = FAIL = 0
 

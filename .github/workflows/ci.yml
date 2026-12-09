@@ -1,0 +1,31 @@
+# Runs on every push / PR. No secrets are needed or available: config.py reads
+# an env file that does not exist here, so every setting is empty, and the
+# tests that read state.json get fixtures/state.sample.json (run_tests --ci).
+# AUDIT suites (checks on live data) are skipped here and run on the server.
+name: ci
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      GETSIGNAL_ENV: /nonexistent
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10.12"
+          cache: pip
+          cache-dependency-path: requirements.lock
+      - name: Install pinned dependencies
+        run: pip install -r requirements.lock ruff
+      - name: Lint (syntax errors, undefined names)
+        run: ruff check --select E9,F63,F7,F82 --exclude lab/cache --output-format github .
+      - name: Byte-compile everything
+        run: python -m compileall -q -x 'lab/cache' .
+      - name: Unit tests
+        run: python run_tests.py --ci

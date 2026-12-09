@@ -41,8 +41,10 @@ the helper's return value: an internal contradiction between two sections is a
 stronger invariant than either section's number, and it is what should have
 caught this.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys, json
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import analyze
 
@@ -85,7 +87,7 @@ check("no excursion recorded stays None even WITH a lock",
 # that the report prints four lines apart.
 print("\ncross-check: reached>=arm must be >= armed count (live book)")
 
-state = json.load(open("/root/trade/state.json"))
+state = json.load(open(os.path.join(ROOT, "state.json")))
 exc   = analyze._excursion_stats(state)
 import strategy2
 arm   = float(strategy2.TRAIL_START_R)

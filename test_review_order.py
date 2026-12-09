@@ -16,10 +16,12 @@ Two kinds of assertion here, deliberately:
 
 Run: python3 test_review_order.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import re
 import sys
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 from review import should_nightly_review, should_weekly_review
 
@@ -45,7 +47,7 @@ def check(label, cond):
 # grepped for: AN INSTRUMENT MUST NOT MATCH ITS OWN DOCUMENTATION.
 # Inline (trailing) comments are left alone -- none of the needles below appear
 # in one, and stripping them would risk mangling a '#' inside a string literal.
-SRC = open("/root/trade/live.py").read()
+SRC = open(os.path.join(ROOT, "live.py")).read()
 LOOP = "\n".join(ln for ln in SRC[SRC.index("def run()"):].splitlines()
                  if not ln.lstrip().startswith("#"))
 
@@ -157,7 +159,7 @@ check("latch has its own file, not state.json",
 # Round-trip the real helpers, including the corrupt-file path -- a latch that
 # raises on bad input would take the whole loop down at 23:00.
 import importlib.util as _ilu
-_spec = _ilu.spec_from_file_location("_livemod", "/root/trade/live.py")
+_spec = _ilu.spec_from_file_location("_livemod", os.path.join(ROOT, "live.py"))
 try:
     import datetime as _dtm
     import tempfile, os as _os, json as _json

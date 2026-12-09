@@ -1,8 +1,29 @@
-import glob, subprocess, sys
+import glob, os, subprocess, sys
+ROOT = os.path.dirname(os.path.abspath(__file__))
+import shutil
+
+# AUDIT suites assert properties of the LIVE data (the journal, real fills),
+# not of the code. They run on the server and are reported, but never gate a
+# change: on 2026-12-09 test_stop_fill "failed" because real testnet stops
+# fill -0.97R worse than modelled -- a true finding about testnet, not a bug.
+AUDIT = {
+    "test_signal_join.py": "asserts on the live journal's report text",
+    "test_stop_fill.py": "asserts real stop fills are unbiased (they are not on testnet)",
+}
+CI = "--ci" in sys.argv
+
+if CI and not os.path.exists(os.path.join(ROOT, "state.json")):
+    # a clean checkout has no live state; tests that read it get a frozen sample
+    shutil.copy(os.path.join(ROOT, "fixtures", "state.sample.json"),
+                os.path.join(ROOT, "state.json"))
+
 fails = []
-for t in sorted(glob.glob("/root/trade/test_*.py")):
+for t in sorted(glob.glob(os.path.join(ROOT, "test_*.py"))):
+    if CI and os.path.basename(t) in AUDIT:
+        print(f"skip {os.path.basename(t):28s} audit: {AUDIT[os.path.basename(t)]}")
+        continue
     p = subprocess.run([sys.executable, t], capture_output=True, text=True,
-                       cwd="/root/trade", timeout=600)
+                       cwd=ROOT, timeout=600)
     last = [l for l in (p.stdout + p.stderr).strip().splitlines() if l.strip()]
     tail = last[-1][:90] if last else "(no output)"
     flag = "ok " if p.returncode == 0 else "FAIL"
@@ -12,3 +33,4 @@ for t in sorted(glob.glob("/root/trade/test_*.py")):
 print(f"\n{len(fails)} failing suite(s)")
 for f in fails:
     print("  ", f)
+sys.exit(1 if fails else 0)

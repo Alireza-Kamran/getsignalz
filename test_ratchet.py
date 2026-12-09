@@ -8,11 +8,13 @@ never executed live -- the only live trade so far stopped out before reaching
 
 Run: python3 test_ratchet.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 import hashlib
 import os
 import tempfile
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import live
 import strategy2

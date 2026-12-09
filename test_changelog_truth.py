@@ -26,6 +26,8 @@ invisible to source reading -- both halves looked correct in isolation.
 
 Run: python3 test_changelog_truth.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import json
 import os
 import re
@@ -34,7 +36,7 @@ import subprocess
 import sys
 import tempfile
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 import review
 
@@ -181,7 +183,7 @@ try:
     # ── 5. Source order: stage BEFORE describing ────────────────────────────
     # The whole fix is an ordering. If a later edit moves the staging back below
     # the entry build, every behavioural test above still passes on stale data.
-    src = open("/root/trade/review.py").read()
+    src = open(os.path.join(ROOT, "review.py")).read()
     i_add   = src.find('_git("add", "-u")')
     i_query = src.find('"--cached", "--name-only"')
     i_entry = src.find('No changes — all parameters within target bounds.')

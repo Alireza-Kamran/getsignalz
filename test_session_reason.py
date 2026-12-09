@@ -19,15 +19,17 @@ Case 9 sha256s the production log to prove this suite never writes to it --
 the lesson of test_ratchet.py case 8, which on 2026-08-24 wrote its fixture
 over the live state.json and disabled the ratchet on an open position for 24h.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import hashlib
 import pathlib
 import sys
 import tempfile
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 import analyze
 
-REAL_LOG = "/root/trade/selflearn.log"
+REAL_LOG = os.path.join(ROOT, "selflearn.log")
 PERM = ("Permission allow rule (../.claude/settings.json): "
         "Write(/opt/vps-backup/**) is not matched by file permission checks.")
 ORG = ("Your organization has disabled Claude subscription access for "

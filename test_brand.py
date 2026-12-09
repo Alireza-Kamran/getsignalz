@@ -16,8 +16,10 @@ on many Android fonts, and survives copy-paste into places that then break.
 These tests are shaped around the OUTPUT, not the functions: whatever a message
 site builds, it has to survive being read on a phone.
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import re, sys
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 PASS = FAIL = 0
 
@@ -94,7 +96,7 @@ check("a test-only change reads as reliability, not as its own bullet",
       h(["test_ratchet.py"]) == [("پایداری و ایمنی داده بهتر شد",
                                   "Reliability and data safety improved")])
 check("full paths are handled, not just basenames",
-      h(["/root/trade/executor.py"]) == h(["executor.py"]))
+      h([os.path.join(ROOT, "executor.py")]) == h(["executor.py"]))
 check("every category line is bilingual and non-empty",
       all(fa and en and PERSIAN.search(fa) and LATIN.search(en)
           for fa, en in [c[1:] for c in brand._CATEGORIES] + [brand._FALLBACK]))
@@ -108,7 +110,7 @@ check("wraps in <pre> so Telegram keeps it LTR and monospaced",
 
 print("\n── the real message sites produce clean output ──")
 import json, tracker, review, tg
-state = json.load(open("/root/trade/state.json"))
+state = json.load(open(os.path.join(ROOT, "state.json")))
 dash = tracker._dashboard_text(state, {}, current_balance=689.28)
 check("dashboard: no ZWNJ", brand.ZWNJ not in dash)
 bad = mixed_lines(dash)
@@ -120,7 +122,7 @@ if bad:
 
 print("\n── signal messages: the three states a subscriber actually sees ──")
 import json as _json, types
-state = _json.load(open("/root/trade/state.json"))
+state = _json.load(open(os.path.join(ROOT, "state.json")))
 # A rendering test must not depend on WHICH coin happens to be open. This read
 # state["tracked"]["ETH"] until 2026-09-12, when the ETH SHORT closed (09-03)
 # and the lookup raised KeyError -- which did not merely fail a check, it

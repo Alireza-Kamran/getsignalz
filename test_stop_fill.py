@@ -17,9 +17,11 @@ is sign, not bookkeeping: the original stop is always adverse.
 
 Run: python3 test_stop_fill.py
 """
+import os
+ROOT = os.path.dirname(os.path.abspath(__file__))
 import sys
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, ROOT)
 
 from analyze import _stop_fill_quality, load_state
 
