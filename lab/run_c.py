@@ -1,10 +1,12 @@
 """Family C (the owner's indicator) on TRAIN. See HYPOTHESES.md."""
+import os
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root, from this file's location (never hard-coded)
 import sys
 import numpy as np
 from lab import data, engine, validate as v
 from lab.strats import kamran, trend
 from lab.strats.common import heikin_ashi
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, _REPO)
 import indicators as live_ind
 
 END = "2025-01-01"

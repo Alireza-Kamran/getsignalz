@@ -2,6 +2,8 @@
 Live engine — scans 15 coins every 1h candle, fires on best setup.
 Includes: session filter, regime filter, trail stop, nightly/weekly review, trade journal.
 """
+import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
 import time, sys, json, os
 from datetime import datetime, timezone, timedelta
 from loguru import logger
@@ -97,7 +99,7 @@ _tick_deadline = 900     # seconds of silence tolerated for an ordinary cycle
 # Deliberately its own file rather than a key in state.json: tracker.save_state
 # is a non-atomic read-modify-write (it silently erased OP on 2026-08-13), and
 # writing a heartbeat through it every cycle would widen exactly that race.
-HEARTBEAT_FILE = "/root/trade/.heartbeat"
+HEARTBEAT_FILE = os.path.join(_REPO, ".heartbeat")
 _last_beat_write = 0.0
 
 # ── Review latches, persisted ─────────────────────────────────────────────────
@@ -115,7 +117,7 @@ _last_beat_write = 0.0
 #
 # Its own file for the same reason as HEARTBEAT_FILE above: tracker.save_state is
 # a non-atomic read-modify-write that has already silently erased one position.
-REVIEW_LATCH_FILE = "/root/trade/.review_latch"
+REVIEW_LATCH_FILE = os.path.join(_REPO, ".review_latch")
 
 
 def _load_review_latches():
@@ -726,7 +728,7 @@ def _log_s2_close(coin, t, exit_px, lev_pct, hit, dur):
     possible to answer "which strategy is actually carrying the results" later
     without re-deriving it from a mixed journal.
     """
-    path = "/root/trade/journal_s2.json"
+    path = os.path.join(_REPO, "journal_s2.json")
     try:
         with open(path) as f:
             data = json.load(f)
@@ -764,7 +766,7 @@ def _s2_report(header=""):
     that is leveraged/20, since only RISK_PCT (1%) of the account backs a trade.
     """
     try:
-        with open("/root/trade/journal_s2.json") as f:
+        with open(os.path.join(_REPO, "journal_s2.json")) as f:
             trades = json.load(f).get("trades", [])
     except Exception:
         trades = []
@@ -1052,6 +1054,14 @@ def _acquire_lock():
                 raise SystemExit(1)
         except ProcessLookupError:
             pass                         # stale lockfile — process is dead
+        except PermissionError:
+            # os.kill(pid, 0) has THREE outcomes: ok (alive, ours), ESRCH
+            # (dead), EPERM (alive, owned by another user). As root EPERM
+            # never happens, so it was unhandled; under a service user a
+            # root-owned PID in the lockfile crashed startup. Alive = refuse.
+            logger.error(f"Another instance already running (PID {old_pid}, "
+                         f"another user). Exiting.")
+            raise SystemExit(1)
         except ValueError:
             pass                         # corrupt lockfile — overwrite it
     open(LOCKFILE, "w").write(str(os.getpid()))
@@ -1352,7 +1362,7 @@ def run():
             # ── Version push fallback (catches missed pushes after restarts) ──
             import os as _os
             if (h >= 4 and _version_done != now_utc.date()
-                    and _os.path.exists("/root/trade/.night_report.json")):
+                    and _os.path.exists(os.path.join(_REPO, ".night_report.json"))):
                 _version_done = now_utc.date()
                 _beat(1800)      # git push can stall on the network
                 version_push()
@@ -1452,7 +1462,7 @@ def run():
                                 f"— managing {s2_at_risk} open position(s) only")
                 elif s2_at_risk < strategy2.MAX_TRADES:
                     try:
-                        with open("/root/trade/strategy_config.json") as _scf:
+                        with open(os.path.join(_REPO, "strategy_config.json")) as _scf:
                             _susp_exc = {c: {} for c in json.load(_scf).get("suspended_coins", {})}
                     except Exception:
                         _susp_exc = {}

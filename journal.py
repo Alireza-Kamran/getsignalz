@@ -3,12 +3,14 @@ Trade journal — persistent log of every signal, trade, and outcome.
 This is what makes the bot an agent, not just a script.
 Reviewed nightly and weekly to improve strategy.
 """
+import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
 import json
 import os
 from datetime import datetime, timezone
 from io_safe import atomic_write_json, read_json_with_fallback
 
-JOURNAL_FILE = "/root/trade/journal.json"
+JOURNAL_FILE = os.path.join(_REPO, "journal.json")
 
 
 def _load():

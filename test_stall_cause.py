@@ -159,7 +159,12 @@ check("_restarts agrees with _restart_times on the total",
       sum(analyze._restarts(starts=_starts).values()) == len(_starts))
 check("_restarts derived from the shared parse matches the standalone call",
       analyze._restarts() == analyze._restarts(starts=_starts))
-check("the production log carries restart banners at all", len(_starts) > 0)
+if os.path.exists(analyze.BOTLOG_F):
+    check("the production log carries restart banners at all", len(_starts) > 0)
+else:
+    # an empty parse of a log that EXISTS is the silent failure this guards;
+    # no log at all (CI's clean checkout) is not that, and is said out loud
+    print("  SKIP  the production log carries restart banners (no bot.log: clean checkout)")
 
 
 # ── CONSERVATION on the live book ─────────────────────────────────────

@@ -248,10 +248,16 @@ No changes — all parameters within target bounds.
 """
 
 
-def _hist(text, tmp="/tmp/_test_cl.md"):
-    with open(tmp, "w") as f:
+def _hist(text):
+    # a fresh private file per call: a fixed /tmp name left by another user
+    # (root's earlier run) is unwritable, and two runs would share it
+    import tempfile
+    with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False) as f:
         f.write(text)
-    return analyze._brain_history(path=tmp, limit=99)
+    try:
+        return analyze._brain_history(path=f.name, limit=99)
+    finally:
+        os.unlink(f.name)
 
 
 rows, st = _hist(CL)

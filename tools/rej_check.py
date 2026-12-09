@@ -1,4 +1,6 @@
 """Rejection tests for the TRAIL_START_R change. One-off, safe to delete."""
+import os as _os, sys as _sys  # tools/ live one level below the modules they use
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import pandas as pd
 
 import portfolio2 as p2

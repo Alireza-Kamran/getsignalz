@@ -11,6 +11,8 @@ split, robustness to neighbouring values, and ex-top5 (is it a tail artifact).
 Run in the capped portfolio model, not backtest2 -- the arming threshold changes
 holding time and therefore concurrency.
 """
+import os as _os, sys as _sys  # tools/ live one level below the modules they use
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import portfolio2 as p2
 import strategy2 as s2
 

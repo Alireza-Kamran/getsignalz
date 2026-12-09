@@ -117,7 +117,7 @@ backtest2.py    single-coin backtest engine
 portfolio2.py   portfolio simulation with the live concurrency cap
 sweep_*.py      parameter sweeps (TP, ratchet, fill model)
 test_ratchet.py unit tests for the exit ladder
-s2_report.py    per-trade CSV + monthly report export
+tools/          one-off scripts (s2_report, investigate, republish_cards, ...)
 indicators.py   RSI, ATR, ADX, EMA, order blocks, liquidity pools
 tg.py           Telegram formatting
 journal.py      trade history
@@ -133,9 +133,11 @@ switchable via `S1_ENABLED` in `live.py`.
 ## Setup
 
 ```bash
-pip install hyperliquid-python-sdk eth-account loguru requests pandas numpy
+pip install -r requirements.lock
 
-cp config.example.py config.py    # then fill in your keys
+# secrets live outside the repo; config.py reads them
+sudo install -d -m 700 /etc/getsignal
+sudo install -m 600 deploy/secrets.env.example /etc/getsignal/secrets.env   # then fill in
 python live.py
 ```
 
@@ -272,7 +274,7 @@ backtest2.py    موتور بک تست تک ارزی
 portfolio2.py   شبیه سازی سبد با محدودیت پوزیشن همزمان
 sweep_*.py      جاروب پارامترها (هدف، نردبان، مدل پر شدن)
 test_ratchet.py تست واحد نردبان خروج
-s2_report.py    خروجی CSV هر معامله و گزارش ماهانه
+tools/          اسکریپت های یک بار مصرف
 indicators.py   اندیکاتورها شامل RSI و ATR و ADX و EMA
 tg.py           فرمت بندی پیام تلگرام
 journal.py      تاریخچه معاملات
@@ -292,9 +294,11 @@ ai_brain.py     بازبینی شبانه کد با هوش مصنوعی
 </div>
 
 ```bash
-pip install hyperliquid-python-sdk eth-account loguru requests pandas numpy
+pip install -r requirements.lock
 
-cp config.example.py config.py    # سپس کلیدهای خود را وارد کنید
+# secrets: outside the repo, read by config.py
+sudo install -d -m 700 /etc/getsignal
+sudo install -m 600 deploy/secrets.env.example /etc/getsignal/secrets.env
 python live.py
 ```
 

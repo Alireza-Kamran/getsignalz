@@ -4,6 +4,8 @@ Daily review → single editable message in channel (or new if none exists).
 Weekly review → same slot, replaces daily.
 Everything else stays in logs or DM.
 """
+import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
 import json, os
 from datetime import datetime, timezone
 from loguru import logger
@@ -14,7 +16,7 @@ from config import TELEGRAM_TOKEN as TOKEN, TELEGRAM_CHANNEL as CHANNEL
 import brand
 from io_safe import atomic_write_json, atomic_write_text
 
-REVIEW_STATE = "/root/trade/.review_msg_id"
+REVIEW_STATE = os.path.join(_REPO, ".review_msg_id")
 
 # Called every ~20s while the Claude brain subprocess runs inside
 # _self_improve(). live.py installs its position-management pass here at
@@ -123,7 +125,7 @@ def _match_signal(trade, signals):
 def _patch_trader(config):
     """Patch ALL tunable constants in trader.py from strategy_config.json."""
     import re
-    path = "/root/trade/trader.py"
+    path = os.path.join(_REPO, "trader.py")
     with open(path) as f:
         code = f.read()
 
@@ -155,7 +157,7 @@ def _self_improve():
         import re, sys, os
         from collections import defaultdict
         from datetime import datetime, timedelta
-        sys.path.insert(0, "/root/trade")
+        sys.path.insert(0, _REPO)
         from analyze import load_journal, load_state, load_config, save_config
 
         journal  = load_journal()
@@ -466,7 +468,7 @@ def _self_improve():
                     "losses":    len(losses),
                 },
             }
-            atomic_write_json("/root/trade/.night_report.json", night_report, indent=None)
+            atomic_write_json(os.path.join(_REPO, ".night_report.json"), night_report, indent=None)
             version_push()   # push immediately while we have the full picture
         except Exception as rep_err:
             tg.dm_owner(f"⚠️ version push error: {rep_err}")
@@ -618,7 +620,7 @@ def _untracked_source(git):
         return []
 
 
-def version_push(repo="/root/trade", do_push=True):
+def version_push(repo=_REPO, do_push=True):
     """Bump VERSION, append to CHANGELOG.md, commit and push to GitHub.
 
     `repo` and `do_push` exist so this can be exercised against a scratch

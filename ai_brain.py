@@ -7,6 +7,8 @@ signal scoring, trade history, logs. It proposes concrete, syntax-validated
 code edits. Changes are applied automatically; bot restarts if safe to do so.
 """
 import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
+import os
 import html
 import json
 import py_compile
@@ -16,7 +18,7 @@ import traceback
 from datetime import datetime, timezone
 from pathlib import Path
 
-PROJECT_DIR = Path("/root/trade")
+PROJECT_DIR = Path(_REPO)
 MODEL       = "claude-sonnet-4-6"
 
 from config import HYPERLIQUID_PRIVATE_KEY as _PK, HYPERLIQUID_ACCOUNT as _ACCT

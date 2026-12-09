@@ -10,6 +10,10 @@ about whether the winners survived a 0.9R drawdown first.
 Usage:  python3 s2_report.py            # backtest + CSV + send to owner DM
         python3 s2_report.py --no-send  # write the CSV only
 """
+import os
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root, from this file's location (never hard-coded)
+import os as _os, sys as _sys  # tools/ live one level below the modules they use
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import sys
 import csv
 import time
@@ -21,7 +25,7 @@ import backtest2 as bt2
 import strategy2 as s2
 import tg
 
-OUT = "/root/trade/s2_backtest_trades.csv"
+OUT = os.path.join(_REPO, "s2_backtest_trades.csv")
 
 
 def build_rows(coins=None, tf="1h", bars=5000, retries=3):
@@ -133,7 +137,7 @@ def summarise(rows):
     )
 
 
-TXT = "/root/trade/s2_backtest_monthly.txt"
+TXT = os.path.join(_REPO, "s2_backtest_monthly.txt")
 
 
 def _dur(h):

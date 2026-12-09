@@ -16,6 +16,8 @@ messages are the channel's permanent public trade journal and keep their ids.
     python3 republish_cards.py --dry-run     # render to /tmp, touch nothing
     python3 republish_cards.py               # replace in the channel
 """
+import os as _os, sys as _sys  # tools/ live one level below the modules they use
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import argparse
 import json
 import os

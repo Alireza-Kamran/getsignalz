@@ -2,6 +2,8 @@
 Telegram channel integration.
 ALL percentages shown are LEVERAGED — never raw price movement.
 """
+import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
 import requests, os, re, time, html
 from datetime import datetime
 
@@ -70,7 +72,7 @@ def note_channel_failure(desc, where=""):
     return True
 
 
-_counter_file = "/root/trade/.signal_count"
+_counter_file = os.path.join(_REPO, ".signal_count")
 
 def _next_signal_num():
     n = 1

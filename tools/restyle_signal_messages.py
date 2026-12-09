@@ -13,6 +13,8 @@ The open trade's message needs nothing: tracker re-renders it on its normal
     python3 restyle_signal_messages.py --dry-run
     python3 restyle_signal_messages.py
 """
+import os as _os, sys as _sys  # tools/ live one level below the modules they use
+_sys.path.insert(0, _os.path.dirname(_os.path.dirname(_os.path.abspath(__file__))))
 import argparse
 import json
 import os

@@ -2,14 +2,16 @@
 Performance analysis engine for the self-learn session.
 Produces clean statistics the agent uses to make strategy decisions.
 """
+import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
 import json, os, re, glob
 from datetime import datetime, timezone, timedelta
 from collections import defaultdict
 from io_safe import atomic_write_json, atomic_write_text
 
-JOURNAL_F = "/root/trade/journal.json"
-STATE_F   = "/root/trade/state.json"
-CONFIG_F  = "/root/trade/strategy_config.json"
+JOURNAL_F = os.path.join(_REPO, "journal.json")
+STATE_F   = os.path.join(_REPO, "state.json")
+CONFIG_F  = os.path.join(_REPO, "strategy_config.json")
 
 
 def load_journal():
@@ -133,7 +135,7 @@ def _scan_census(logs=None):
     Returns {coin: [(timestamp, price, rsi, adx), ...]}.
     """
     if logs is None:
-        logs = sorted(glob.glob("/root/trade/bot.2026-*.log")) + [BOTLOG_F]
+        logs = sorted(glob.glob(os.path.join(_REPO, "bot.2026-*.log"))) + [BOTLOG_F]
     per = defaultdict(list)
     for path in logs:
         try:
@@ -199,7 +201,7 @@ def _availability(logs=None):
     quiet hours are excluded, because they are supposed to be empty.
     """
     if logs is None:
-        logs = sorted(glob.glob("/root/trade/bot.2026-*.log")) + [BOTLOG_F]
+        logs = sorted(glob.glob(os.path.join(_REPO, "bot.2026-*.log"))) + [BOTLOG_F]
     seen = set()
     for path in logs:
         try:
@@ -486,7 +488,7 @@ def _restart_times(logs=None):
     [[reference_stale_instruments]]).
     """
     if logs is None:
-        logs = sorted(glob.glob("/root/trade/bot.2026-*.log")) + [BOTLOG_F]
+        logs = sorted(glob.glob(os.path.join(_REPO, "bot.2026-*.log"))) + [BOTLOG_F]
     seen = set()
     for path in logs:
         try:
@@ -685,7 +687,7 @@ def _loop_latency(logs=None, state=None):
     crossed an open position.
     """
     if logs is None:
-        logs = sorted(glob.glob("/root/trade/bot.2026-*.log")) + [BOTLOG_F]
+        logs = sorted(glob.glob(os.path.join(_REPO, "bot.2026-*.log"))) + [BOTLOG_F]
     rows = set()
     venue = []
     starts = []
@@ -812,7 +814,7 @@ def _review_windows(logs=None):
     no brain line was seen.
     """
     if logs is None:
-        logs = sorted(glob.glob("/root/trade/bot.2026-*.log")) + [BOTLOG_F]
+        logs = sorted(glob.glob(os.path.join(_REPO, "bot.2026-*.log"))) + [BOTLOG_F]
     events = []          # (ts, kind, what, passes, secs)
 
     def _ts(m):
@@ -1202,7 +1204,7 @@ def _stop_fill_quality(state):
     return measured, gap
 
 
-SELFLEARN_LOG = "/root/trade/selflearn.log"
+SELFLEARN_LOG = os.path.join(_REPO, "selflearn.log")
 
 # Lines self_improve.sh prints itself. Our own banner is never the reason a
 # session died, and on the --retry paths it is the FIRST line of the body, so
@@ -1304,7 +1306,7 @@ def _session_history(path=SELFLEARN_LOG, limit=14):
     return rows[::-1][:limit], stats
 
 
-CHANGELOG_LOG = "/root/trade/CHANGELOG.md"
+CHANGELOG_LOG = os.path.join(_REPO, "CHANGELOG.md")
 
 # `version_push` only started distinguishing "the brain ran and found nothing"
 # from "the brain never ran" in v1.53.4 (2026-09-20). Before that BOTH states
@@ -2769,9 +2771,9 @@ def full_report():
 # No new tracking required. Cached briefly since this gets called from the
 # live dashboard-refresh hot path (tracker.py), which can fire every ~60s.
 
-CHANGELOG_F  = "/root/trade/CHANGELOG.md"
-SELFLEARN_F  = "/root/trade/selflearn.log"
-BOTLOG_F     = "/root/trade/bot.log"
+CHANGELOG_F  = os.path.join(_REPO, "CHANGELOG.md")
+SELFLEARN_F  = os.path.join(_REPO, "selflearn.log")
+BOTLOG_F     = os.path.join(_REPO, "bot.log")
 
 _health_cache = {"time": None, "result": None}
 _HEALTH_TTL_S = 900  # 15 min
@@ -2977,7 +2979,7 @@ def apply_config_to_trader():
     The agent calls this after updating strategy_config.json.
     """
     config = load_config()
-    trader_path = "/root/trade/trader.py"
+    trader_path = os.path.join(_REPO, "trader.py")
 
     with open(trader_path) as f:
         code = f.read()

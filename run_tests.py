@@ -12,10 +12,14 @@ AUDIT = {
 }
 CI = "--ci" in sys.argv
 
-if CI and not os.path.exists(os.path.join(ROOT, "state.json")):
-    # a clean checkout has no live state; tests that read it get a frozen sample
-    shutil.copy(os.path.join(ROOT, "fixtures", "state.sample.json"),
-                os.path.join(ROOT, "state.json"))
+if CI:
+    # a clean checkout has no live state or journal (both gitignored); tests
+    # that read them get frozen samples (fixtures/, snapshot of 2026-12-09)
+    for live_name, sample in (("state.json", "state.sample.json"),
+                              ("journal.json", "journal.sample.json")):
+        if not os.path.exists(os.path.join(ROOT, live_name)):
+            shutil.copy(os.path.join(ROOT, "fixtures", sample),
+                        os.path.join(ROOT, live_name))
 
 fails = []
 for t in sorted(glob.glob(os.path.join(ROOT, "test_*.py"))):

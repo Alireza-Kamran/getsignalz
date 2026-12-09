@@ -143,8 +143,13 @@ check("no INVARIANT VIOLATED banner on a clean book",
       "INVARIANT VIOLATED" not in rep)
 check("the excursion section did not silently drop a trade",
       "MFE   n/a" in rep)
-check("LOOP LATENCY section actually rendered",
-      "LOOP LATENCY (candle start" in rep)
+if os.path.exists(analyze.BOTLOG_F):
+    check("LOOP LATENCY section actually rendered",
+          "LOOP LATENCY (candle start" in rep)
+else:
+    # the section is built from bot.log; a clean checkout (CI) has none.
+    # Said out loud so "skipped" never reads as "passed".
+    print("  SKIP  LOOP LATENCY section actually rendered (no bot.log: clean checkout)")
 check("LOOP LATENCY did not fall over",
       "latency check failed" not in rep)
 check("AVAILABILITY did not fall over",

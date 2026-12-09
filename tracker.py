@@ -4,6 +4,8 @@ Persistent live tracker.
 - Maintains a pinned dashboard with links + track record
 - Saves all state to state.json so it survives restarts
 """
+import os
+_REPO = os.path.dirname(os.path.abspath(__file__))  # repo root, from this file's location (never hard-coded)
 import threading, time, json, os, math, traceback
 import requests
 from datetime import datetime, timezone
@@ -24,7 +26,7 @@ import brand
 from io_safe import atomic_write_json, read_json_with_fallback
 CHANNEL_USERNAME = CHANNEL.lstrip("@")
 BASE     = f"https://api.telegram.org/bot{TOKEN}"
-STATE_F  = "/root/trade/state.json"
+STATE_F  = os.path.join(_REPO, "state.json")
 # Dead since the tracker moved to executor's shared client; kept only so an
 # accidental reintroduction inherits the USE_TESTNET switch rather than
 # hardcoding a book again, which is the bug fixed in indicators.py on
@@ -764,7 +766,7 @@ def _trail_tp(coin, t, price, exchange, info):
         print(f"[trail_tp] {coin} new trail @ ${trail_sl:.5f} | locks +{lev_gain}% | peak=${new_peak:.5f}")
         _append_activity(coin, f"📈 Trail SL → ${trail_sl:.4f}  (peak ${new_peak:.4f}  locks +{lev_gain}%)")
 
-        import sys; sys.path.insert(0, "/root/trade")
+        import sys; sys.path.insert(0, _REPO)
         import tg
         tg.dm_owner(
             f"📈 <b>Trail TP updated — {coin}</b>\n"
@@ -780,7 +782,7 @@ def _loop():
     while _running:
         try:
             # Reuse the shared singleton clients from executor (same process, same pool)
-            import sys; sys.path.insert(0, "/root/trade")
+            import sys; sys.path.insert(0, _REPO)
             from executor import _clients, _hl_call
             info, exchange = _clients()
             mids = _hl_call(info.all_mids)

@@ -10,11 +10,13 @@ of them is wrong, and that has to be known before either is quoted.
 Run:  /opt/bots-venv/bin/python -m lab.check_parity
 Needs the network (Hyperliquid mainnet candles). Not part of run_tests.py.
 """
+import os
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root, from this file's location (never hard-coded)
 import sys
 
 import pandas as pd
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, _REPO)
 
 import indicators
 indicators.BASE_URL = indicators.MAINNET_URL      # real prices, before any fetch

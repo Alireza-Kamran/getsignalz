@@ -5,9 +5,11 @@ shows what each fill assumption does to the result on that window. This reads
 bars from the holdout period, for PORT VALIDATION OF THE RETIRED BASELINE ONLY
 -- no candidate is selected on it -- and says so in holdout_log.txt.
 """
+import os
+_REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))  # repo root, from this file's location (never hard-coded)
 import sys
 import pandas as pd
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, _REPO)
 import indicators
 indicators.BASE_URL = indicators.MAINNET_URL
 import portfolio2, strategy2 as s2

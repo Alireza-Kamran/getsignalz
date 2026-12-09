@@ -4,12 +4,14 @@ Indicator maths is imported from the live `indicators.py` rather than
 re-implemented, so a rule researched here is computed by the same code that
 would run it live.
 """
+import os
+_REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, from this file's location (never hard-coded)
 import sys
 
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, "/root/trade")
+sys.path.insert(0, _REPO)
 from indicators import rsi, atr, adx, ema_line  # noqa: E402,F401
 
 
