@@ -270,6 +270,10 @@ STRATEGY_NAMES = {
     "S1": "Bedrock",      # retired structural engine
     "S2": "Keystone",     # live. A keystone is the stone that locks an arch --
                           # which is what this strategy's exit does to a profit.
+    # Paper books (getsignal/paper). Same stonework family; the names say
+    # nothing about what the books look at, on purpose.
+    "G": "Pillar",
+    "H": "Arch",
 }
 
 

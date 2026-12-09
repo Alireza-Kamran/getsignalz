@@ -315,7 +315,9 @@ print("\n── the entry method must not be advertised ──")
 # reader what the entry looks for. The exit is public on purpose (the pitch IS
 # the risk-free ratchet); the entry condition is not.
 LEAKS = ("mean-reversion", "mean reversion", "liquidity-pool", "liquidity pool",
-         "rsi", "oversold", "overbought", "adx")
+         "rsi", "oversold", "overbought", "adx",
+         # the paper books (getsignal/paper): what Pillar and Arch look at
+         "taker", "crowd", "contrarian", "order flow", "long/short ratio")
 for name, msg in {**STATES, "dashboard": dash}.items():
     low = TAG.sub("", msg).lower()
     hit = [w for w in LEAKS if w in low]

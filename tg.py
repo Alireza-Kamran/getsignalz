@@ -115,14 +115,18 @@ def edit(msg_id, text: str):
             "disable_web_page_preview": True,
         }, timeout=10)
         d = r.json()
-        if not d.get("ok"):
-            # Same silent-rejection class fixed in send()/dm_owner() on 2026-08-04
-            # -- this call ignored the response body entirely, so a rejected edit
-            # (e.g. "message not modified", or a channel outage) left no trace.
-            if not note_channel_failure(d.get("description"), "edit"):
-                print(f"[TG] edit rejected: {d.get('description')}")
+        if d.get("ok") or "not modified" in (d.get("description") or ""):
+            return True
+        # Same silent-rejection class fixed in send()/dm_owner() on 2026-08-04
+        # -- this call ignored the response body entirely, so a rejected edit
+        # (e.g. a channel outage) left no trace. It also returned None either
+        # way, so every caller testing `is not False` counted a failure as done.
+        if not note_channel_failure(d.get("description"), "edit"):
+            print(f"[TG] edit rejected: {d.get('description')}")
+        return False
     except Exception as e:
         print(f"[TG] edit failed: {e}")
+        return False
 
 
 DM_LIMIT = 3900   # Telegram hard-rejects above 4096; leave room for the counter.

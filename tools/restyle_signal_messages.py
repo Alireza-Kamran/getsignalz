@@ -27,7 +27,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import tg
 import tracker
 
-STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "state.json")
+# The repo root, not this file's folder: the script moved into tools/ and
+# kept looking for tools/state.json.
+STATE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "state.json")
 PAUSE = 1.2
 
 ZWNJ = "‌"

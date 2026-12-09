@@ -184,13 +184,19 @@ except TypeError as e:
     check(f"_dashboard_text survives a null max_adverse_pct ({e})", False)
     check("and produced a real message", False)
 
-# The averaged drawdown must come from the record that HAS one, and must not be
-# diluted by counting the null as a zero.
+# The dashboard no longer prints a leveraged drawdown average (rebuilt
+# 2026-12-09: it showed leveraged percents that contradicted the dollars).
+# The guarantee moves to what it does print from these two records: a null
+# field must not drop the row, and the tz-aware / naive dates must still
+# produce one period spanning both.
 try:
     txt = tracker._dashboard_text(STATE, {}, current_balance=689.28)
-    check("avg adverse uses only the measured record (-12.0)", "12.0" in txt)
-except Exception:
-    check("avg adverse uses only the measured record (-12.0)", False)
+    check("archive period spans both records despite mixed tz shapes",
+          "13 Aug" in txt and "02 Sep 2026" in txt)
+    check("archive net counts the null-field record too (40.00 - 7.47)",
+          "+$32.53" in txt)
+except Exception as e:
+    check(f"archive block renders on the awkward book ({type(e).__name__})", False)
 
 
 print("\n── the live book is untouched by this test ──")

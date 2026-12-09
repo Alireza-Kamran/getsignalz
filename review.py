@@ -64,17 +64,38 @@ def _post_or_edit(text):
     return None
 
 
+def _paper_block():
+    """The paper books' section, or None. Never lets the report fail."""
+    try:
+        from getsignal.paper import public as paper_public
+        return paper_public.daily_section(paper_public.summaries())
+    except Exception as e:
+        print(f"[review] paper section error: {type(e).__name__}: {e}")
+        return None
+
+
+def _live_status():
+    """One honest line on live signals. "No qualifying setup was found" was
+    printed every night after entries were switched OFF -- nothing was looked
+    for, so nothing could be found."""
+    import strategy2
+    if strategy2.ENTRIES_ENABLED:
+        return "امروز سیگنال زنده ای نبود\nNo live signal today"
+    return "⏸ سیگنال زنده فعلا متوقف است\n⏸ Live signals are paused"
+
+
 def nightly_review():
     s   = get_today_summary()
     now = datetime.now(timezone.utc).strftime("%d %b %Y")
+    # The date sits on the English line only: a Latin month inside the
+    # Persian title is a mixed-script line, which the bidi rule forbids.
+    parts = [brand.header("🌙", "گزارش روزانه", f"Daily Report · {now}")]
+    paper = _paper_block()
+    if paper:
+        parts.append(paper)
 
     if s["trades_closed"] == 0 and s["signals_fired"] == 0:
-        msg = (
-            brand.header("🌙", f"گزارش روزانه — {now}", f"Daily Report — {now}")
-            + "\n\nامروز معامله ای نبود\nهیچ موقعیت معتبری پیدا نشد"
-            + f"\n{brand.rule()}\n"
-            + "No trades today\nNo qualifying setup was found"
-        )
+        parts.append(_live_status())
     else:
         wr_e   = "🟢" if s["win_rate"] >= 50 else "🔴"
         tot_e  = "💹" if s["total_lev_pct"] > 0 else "💀"
@@ -96,22 +117,21 @@ def nightly_review():
         # Channel gets the headline only. The per-trade breakdown is owner
         # detail: a subscriber cannot act on it and it made the one persistent
         # review message the longest thing in the channel.
-        msg = (
-            brand.header("🌙", f"گزارش روزانه — {now}", f"Daily Report — {now}")
-            + "\n" + brand.numeric_block([
+        parts.append(
+            "⚡ <b>سیگنال زنده</b>\n⚡ <b>Live signals</b>\n"
+            + brand.numeric_block([
                 ("Signals",  s["signals_fired"]),
                 ("Closed",   f"{s['trades_closed']}  ({s['wins']}W / {s['losses']}L)"),
                 ("Win rate", f"{s['win_rate']:.0f}%"),
                 ("Today",    f"{'+' if s['total_lev_pct']>=0 else ''}{s['total_lev_pct']:.1f}%"),
-            ])
-        )
+            ]))
         if detail:
             tg.dm_owner(f"🌙 <b>Daily detail — {now}</b>\n"
                         f"{wr_e} WR {s['win_rate']:.0f}%  {tot_e} "
                         f"{'+' if s['total_lev_pct']>=0 else ''}{s['total_lev_pct']:.1f}%\n\n"
                         f"{detail}")
 
-    _post_or_edit(msg)
+    _post_or_edit("\n\n".join(parts))
     _self_improve()
 
 
@@ -492,13 +512,11 @@ def _self_improve():
 def weekly_review():
     s   = get_week_summary()
     now = datetime.now(timezone.utc).strftime("%d %b %Y")
+    head = brand.header("📅", "گزارش هفتگی", f"Weekly Report · {now}")
+    paper = _paper_block()
 
     if not s:
-        _post_or_edit(
-            brand.header("📅", f"گزارش هفتگی — {now}", f"Weekly Report — {now}")
-            + "\n\nهنوز معامله بسته شده ای نیست"
-            + f"\n{brand.rule()}\n"
-            + "No closed trades yet")
+        _post_or_edit("\n\n".join(p for p in (head, paper, _live_status()) if p))
         return
 
     wr_e  = "🟢" if s["win_rate"] >= 50 else "🔴"
@@ -516,8 +534,8 @@ def weekly_review():
     # breakdown and the trust score to the owner. Those exist to steer tuning,
     # not to inform a subscriber.
     msg = (
-        brand.header("📅", f"گزارش هفتگی — {now}", f"Weekly Report — {now}")
-        + "\n" + brand.numeric_block([
+        head + ("\n\n" + paper if paper else "")
+        + "\n\n⚡ <b>سیگنال زنده</b>\n⚡ <b>Live signals</b>\n" + brand.numeric_block([
             ("Trades",   f"{s['total_trades']}  ({s['wins']}W / {s['losses']}L)"),
             ("Win rate", f"{s['win_rate']:.0f}%"),
             ("Week",     f"{'+' if s['total_lev_pct']>=0 else ''}{s['total_lev_pct']:.1f}%"),

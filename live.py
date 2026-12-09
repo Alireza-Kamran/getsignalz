@@ -63,7 +63,9 @@ S1_ENABLED = False
 # _check_closed, _check_trail_s2, _verify_stops, the watchdog -- sits above
 # this gate in the loop and is untouched, so an open trade is still ratcheted
 # and still closed normally. Set True only when a rule has passed lab/gates.py.
-S2_ENTRIES_ENABLED = False
+# The switch itself lives in strategy2.ENTRIES_ENABLED so the dashboard can
+# read it too (tracker cannot import this file: it runs as __main__).
+S2_ENTRIES_ENABLED = strategy2.ENTRIES_ENABLED
 
 # ── Internal state ─────────────────────────────────────────────────────────────
 _open_trades    = {}

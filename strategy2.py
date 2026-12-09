@@ -35,6 +35,12 @@ import pandas as pd
 
 from indicators import fetch_candles, rsi, adx, atr, ema_line
 
+# New entries are PAUSED (since 2026-11-12): five years of data show this rule
+# negative every year (lab/REPORT.md). Read by live.py (the gate) and by the
+# dashboard (what the channel is told). Set True only when a rule has passed
+# lab/gates.py -- position management is not affected either way.
+ENTRIES_ENABLED = False
+
 # ── Entry ─────────────────────────────────────────────────────────────────────
 RSI_LEN        = 14
 RSI_OVERSOLD   = 25      # long when RSI dips below this

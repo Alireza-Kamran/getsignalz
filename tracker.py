@@ -17,7 +17,7 @@ def _px(x):
     d = math.floor(math.log10(abs(x)))
     return round(x, min(-d + 4, 4))
 
-from config import TELEGRAM_TOKEN as TOKEN, TELEGRAM_CHANNEL as CHANNEL, HYPERLIQUID_ACCOUNT as ACCOUNT
+from config import TELEGRAM_TOKEN as TOKEN, TELEGRAM_CHANNEL as CHANNEL, HYPERLIQUID_ACCOUNT as ACCOUNT, USE_TESTNET
 from trader import WATCHLIST, TRAIL_R_STEP
 import strategy2
 import analyze
@@ -266,7 +266,11 @@ def _live_text(t, current_price, closed=False, close_result=None, final_pct=None
         return f"{(price - entry) * direction / R:+.2f}R" if R else "—"
 
     head = brand.mark_line(f"#Signal{sig_num}" if sig_num else "")
-    inst = f"<b>{coin}  {side}  {leverage}×</b>  ·  <i>{strat_tag}</i>"
+    # Every record written before `venue` existed is a testnet trade -- the
+    # bot has never traded mainnet -- so the field's absence dates the
+    # schema, not the market. New trades are stamped in register_position.
+    venue_tag = "  ·  Testnet" if (t.get("venue") or "testnet") == "testnet" else ""
+    inst = f"<b>{coin}  {side}  {leverage}×</b>  ·  <i>{strat_tag}</i>{venue_tag}"
 
     if closed:
         # Classify on realised P&L, never on which ORDER closed the trade. The
@@ -456,144 +460,96 @@ def _dashboard_text(state, tracked_with_prices, current_balance=None):
     else:
         open_section = "📂 <b>OPEN POSITIONS</b>\n  — None currently —"
 
-    # Avg adverse from closed trades
     closed = state.get("closed_trades", [])
-    # `.get(k, 0)` returns None when the KEY EXISTS with a null value, which the
-    # reconstructed OP 2026-08-13 record does -- so the default never fired and
-    # `None < 0` raised. That TypeError is caught by update_dashboard's blanket
-    # `except Exception`, so from 2026-09-02 12:02 the pinned dashboard silently
-    # stopped updating and the only symptom was one log line every poll.
-    dd_vals = [v for v in (t.get("max_adverse_pct") for t in closed)
-               if isinstance(v, (int, float)) and v < 0]
-    avg_dd = round(sum(dd_vals) / len(dd_vals), 1) if dd_vals else 0.0
-    worst_dd = round(min(dd_vals), 1) if dd_vals else 0.0
 
-    # Balance section
-    start_bal = stats.get("start_balance", 999.0)
-    if current_balance is not None:
-        bal_change = (current_balance - start_bal) / start_bal * 100
-        bal_sign   = "+" if bal_change >= 0 else ""
-        bal_section = (
-            f"💰 <b>BALANCE</b>\n"
-            f"  Start: <code>${start_bal:,.2f}</code>  →  Now: <code>${current_balance:,.2f}</code>"
-            f"  (<b>{bal_sign}{bal_change:.1f}%</b>)"
-        )
-    else:
-        bal_section = f"💰 Start balance: <code>${start_bal:,.2f}</code>"
+    # What the channel is told, top to bottom (rebuilt 2026-12-09):
+    #   1. status   -- live entries are paused, with the reason one tap away
+    #   2. paper    -- books Pillar / Arch, every figure from a verified ledger
+    #   3. archive  -- the testnet record, labelled as such and kept whole
+    # Gone: the testnet balance (faucet money), the summed leveraged percent
+    # (it printed +62.9% next to -$19.24 for the same 50 trades), and the
+    # "Trust Score", which was an internal tuning heuristic that read as a
+    # quality seal on a rule the lab had already rejected.
+    parts = [brand.header("📌", "داشبورد", "Dashboard"), brand.rule()]
 
-    # Per-strategy split. Two engines now share the account, and a blended
-    # win rate would hide which one is actually producing the record -- the
-    # exact mistake that repeatedly corrupted the nightly tuner (see review.py).
-    def _strat_line(tag, label):
-        rows = [c for c in closed if c.get("strategy", "S1") == tag]
-        if not rows:
-            return f"  {label}  ·  — no closed trades yet —"
-        w = sum(1 for c in rows if (c.get("lev_pct") or 0) > 0)
-        l = sum(1 for c in rows if (c.get("lev_pct") or 0) < 0)
-        tot = sum(c.get("lev_pct") or 0 for c in rows)
-        usd = sum(c.get("pnl_usd") or 0 for c in rows)
-        rr_rows = [c.get("rr") for c in rows if c.get("rr") is not None]
-        rr_avg = sum(rr_rows) / len(rr_rows) if rr_rows else 0.0
-        decided = w + l
-        wrx = (w / decided * 100) if decided else 0
-        return (f"  {label}  ·  {len(rows)} trades\n"
-                f"    {w}W/{l}L  ·  WR <b>{wrx:.0f}%</b>  ·  "
-                f"avg <b>{rr_avg:+.2f}R</b>  ·  "
-                f"<b>{'+' if tot >= 0 else ''}{tot:.1f}%</b> "
-                f"({'+' if usd >= 0 else '-'}${abs(usd):,.2f})")
-
-    if total > 0:
-        # Everything a stranger needs to judge the strategy, in one block:
-        # sample size, hit rate, what the average trade actually returns, how
-        # deep it goes underwater, and over what period. Both percentage bases
-        # are shown because they answer different questions and get conflated --
-        # the leveraged figure is what a signal reports, the unleveraged one is
-        # the raw price move, and both describe the same dollars.
-        lev_tot = sum(c.get("lev_pct") or 0 for c in closed)
-        raw_tot = sum(c.get("raw_pct") or 0 for c in closed)
-        usd_tot = sum(c.get("pnl_usd") or 0 for c in closed)
-        rrs     = [c.get("rr") for c in closed if c.get("rr") is not None]
-        avg_rr  = sum(rrs) / len(rrs) if rrs else 0.0
-        wins_l  = [c.get("lev_pct") or 0 for c in closed if (c.get("lev_pct") or 0) > 0]
-        loss_l  = [c.get("lev_pct") or 0 for c in closed if (c.get("lev_pct") or 0) < 0]
-        avg_w   = sum(wins_l) / len(wins_l) if wins_l else 0.0
-        avg_l   = sum(loss_l) / len(loss_l) if loss_l else 0.0
-        # Profit factor: gross winnings per unit of gross losses. >1 is an edge.
-        pf      = (sum(wins_l) / abs(sum(loss_l))) if loss_l and sum(loss_l) else 0.0
-        durs    = [c.get("duration_h") for c in closed if c.get("duration_h")]
-        avg_dur = sum(durs) / len(durs) if durs else 0.0
-
-        dates = sorted(c.get("opened_at", "") for c in closed if c.get("opened_at"))
-        span_s = ""
-        if len(dates) >= 2:
-            try:
-                d0 = datetime.fromisoformat(str(dates[0])[:19])
-                d1 = datetime.fromisoformat(str(dates[-1])[:19])
-                days = max((d1 - d0).days, 1)
-                span_s = f"  ·  {days}d  ·  {len(closed) / days * 30:.1f}/mo"
-            except Exception:
-                pass
-
-        def _money(v):
-            return f"{'+' if v >= 0 else '-'}${abs(v):,.2f}"
-
-        # Every figure the owner asked for stays -- this message is the
-        # shopfront and a stranger judges the strategy from it. What changed is
-        # the rendering: one monospace block instead of nine emoji-prefixed
-        # proportional lines whose columns never aligned, and which could not
-        # sit next to a Persian title without the bidi algorithm reordering them.
-        stats_section = (
-            f"📊 <b>PERFORMANCE</b>  <i>({len(closed)} closed{span_s})</i>\n"
-            + brand.numeric_block([
-                ("Win rate",     f"{wr:.1f}%   ({wins}W / {losses}L)"),
-                ("Avg R:R",      f"{avg_rr:+.2f}R"),
-                ("Profit factor", f"{pf:.2f}"),
-                ("",             ""),
-                ("With leverage", f"{'+' if lev_tot >= 0 else ''}{lev_tot:.1f}%   ({_money(usd_tot)})"),
-                ("No leverage",  f"{'+' if raw_tot >= 0 else ''}{raw_tot:.2f}%   ({_money(usd_tot)})"),
-                ("",             " "),
-                ("Avg win",      f"+{avg_w:.1f}%"),
-                ("Avg loss",     f"{avg_l:.1f}%"),
-                ("Avg drawdown", f"{avg_dd:.1f}%   worst {worst_dd:.1f}%"),
-                ("Avg hold",     f"{avg_dur:.1f}h"),
-            ])
-            # Only engines that have actually traded. The retired one was
-            # printing "— no closed trades yet —" under its own heading on the
-            # channel's most-read message, which reads as a second product that
-            # never works rather than as one that was switched off.
-            + "".join(
-                f"\n🧠 <b>BY STRATEGY</b>\n{_strat_line(tag, brand.strategy_name(tag))}"
-                for tag in ("S1", "S2")
-                if any(c.get("strategy", "S1") == tag for c in closed)
-            )
-        )
-    else:
-        stats_section = (
-            f"📊 <b>TRACK RECORD</b>\n"
-            + brand.numeric_block([
-                ("Signals",      f"{state.get('signal_count',1)-1} fired — building record"),
-                ("Avg drawdown", f"{avg_dd:.1f}%"),
-            ])
-        )
+    if tracked_with_prices:
+        parts.append(open_section + "\n")
+    if not strategy2.ENTRIES_ENABLED:
+        why = _transparency_link()
+        parts.append("⏸ <b>سیگنال زنده فعلا متوقف است</b>\n"
+                     "⏸ <b>Live signals are paused</b>"
+                     + (f'  <a href="{why}">→ Why</a>' if why else "") + "\n")
 
     try:
-        trust_score = analyze.health_score()["total"]
-        trust_section = f"🏆 <b>Trust Score:</b> {trust_score}/100\n\n"
-    except Exception:
-        trust_section = ""
+        from getsignal.paper import public as paper_public
+        parts.append(paper_public.dashboard_section(
+            paper_public.summaries(), datetime.now(timezone.utc)) + "\n")
+    except Exception as e:
+        # Never take the pinned message down for the paper block: say so.
+        print(f"[tracker] paper section error: {type(e).__name__}: {e}")
+        parts.append("📝 <b>Paper books</b>\n<pre>unavailable</pre>\n")
 
-    return (
-        brand.header("📌", "داشبورد زنده", "Live Dashboard") + "\n"
-        f"{brand.rule()}\n"
-        f"{open_section}\n\n"
-        f"{bal_section}\n\n"
-        f"{stats_section}\n\n"
-        f"{trust_section}"
-        f"🔬 Testnet  ·  {strategy2.TF} candles  ·  "
-        f"{len(strategy2.WATCHLIST)} pairs  ·  {brand.strategy_name('S2')}\n"
-        f"{brand.rule()}\n"
-        f"<i>Updated {now}</i>"
-    )
+    if closed:
+        def _money(v):
+            return f"{'+' if v >= 0 else '-'}${abs(v):,.2f}"
+        usd_tot = sum(c.get("pnl_usd") or 0 for c in closed)
+        rrs = [c.get("rr") for c in closed if c.get("rr") is not None]
+        avg_rr = sum(rrs) / len(rrs) if rrs else 0.0
+        dates = sorted(str(c.get("opened_at", ""))[:10] for c in closed if c.get("opened_at"))
+        span = ""
+        if dates:
+            try:
+                d0 = datetime.fromisoformat(dates[0]).strftime("%d %b")
+                d1 = datetime.fromisoformat(dates[-1]).strftime("%d %b %Y")
+                span = f"{d0} – {d1}"
+            except ValueError:
+                span = ""
+        names = sorted({brand.strategy_name(c.get("strategy", "S1")) for c in closed})
+        # From the records themselves, by sign -- not from state["stats"], a
+        # second counter that can drift from the list it summarises.
+        a_w = sum(1 for c in closed if (c.get("lev_pct") or 0) > 0)
+        a_l = sum(1 for c in closed if (c.get("lev_pct") or 0) < 0)
+        a_wr = a_w / (a_w + a_l) * 100 if (a_w + a_l) else 0.0
+        parts.append(
+            "🗄 <b>آرشیو تست نت</b>\n🗄 <b>Testnet archive</b>\n"
+            + brand.numeric_block([
+                ("Engine",   " · ".join(names)),
+                ("Period",   span or None),
+                ("Trades",   f"{len(closed)}   ({a_w}W / {a_l}L)"),
+                ("Win rate", f"{a_wr:.0f}%"),
+                ("Avg",      f"{avg_rr:+.2f}R"),
+                ("Net",      _money(usd_tot)),
+            ])
+            + "\nقیمت پر شدن در تست نت واقعی نیست"
+            + "\nTestnet fills are not real market fills\n")
+
+    parts.append(f"{brand.rule()}\n<i>Updated {now}</i>")
+    return "\n".join(parts)
+
+
+PAPER_POSTS_F = os.path.join(_REPO, ".paper_posts.json")
+
+
+def publish_paper():
+    """Weekly paper baskets: post once when filled, keep the post current.
+    Runs on the 60 s loop; reads two small ledgers. Never raises."""
+    try:
+        from getsignal.paper import public as paper_public
+        for act, key in paper_public.publish(tg.send, tg.edit, PAPER_POSTS_F):
+            print(f"[tracker] paper post {act}: {key}")
+    except Exception as e:
+        tb = traceback.extract_tb(e.__traceback__)
+        where = f"{tb[-1].filename.split('/')[-1]}:{tb[-1].lineno}" if tb else "?"
+        print(f"[tracker] paper publish error at {where}: {type(e).__name__}: {e}")
+
+
+def _transparency_link():
+    """Link to the channel-status post, if one was published."""
+    try:
+        mid = open(os.path.join(_REPO, ".transparency_msg_id")).read().strip()
+        return _msg_link(int(mid)) if mid else None
+    except (OSError, ValueError):
+        return None
 
 
 def update_dashboard(state):
@@ -913,6 +869,7 @@ def _loop():
                     _edit(msg_id, text)
 
             update_dashboard(load_state())
+            publish_paper()
 
         except Exception as e:
             print(f"[tracker] loop error: {e}")
@@ -977,6 +934,7 @@ def register_position(coin, direction, entry, sl, tp, size, leverage, signal_num
         # against `size` after one restart that residue reads as a whole
         # position and stays open forever.
         "size_orig": size,
+        "venue": "testnet" if USE_TESTNET else "mainnet",
     }
     text = _live_text(t, entry)
     if signal_msg_id:

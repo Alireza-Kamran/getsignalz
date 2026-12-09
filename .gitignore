@@ -67,3 +67,4 @@ avatar/vector/*.html
 # secrets live outside the repo in /etc/getsignal/secrets.env (see config.py)
 *.env
 secrets.env
+.paper_posts.json

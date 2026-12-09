@@ -39,6 +39,7 @@ def summarize(path):
         "start_ms": st.genesis["start_ms"],
         "last_mark": marks[-1] if marks else None,
         "ret": (marks[-1][1] / nav0 - 1) if marks else None,
+        "day": (marks[-1][1] / marks[-2][1] - 1) if len(marks) >= 2 else None,
         "maxdd": maxdd,
         "fees": -sum((D(f["fee"]) for f in fills), Decimal(0)),
         "funding": sum((D(e["data"]["total"]) for e in evs if e["type"] == "FundingPaid"), Decimal(0)),
