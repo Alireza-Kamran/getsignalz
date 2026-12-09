@@ -10,6 +10,7 @@ bot.log
 *.pid
 .review_msg_id
 .signal_count
+.transparency_msg_id
 .night_report.json
 # Liveness timestamp for the cross-restart downtime detector (live.py)
 .heartbeat
