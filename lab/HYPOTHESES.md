@@ -208,6 +208,46 @@ Neighbourhood: 3 / 14 days; OI must have risen by more than 5%.
 
 ---
 
+## P — the owner's levels as PATH FORECASTS  (ROUND 4, registered 2026-12-09)
+
+Context: the owner used ind.txt "to see the market's likely path", not as an
+entry rule (that was family C). Audit first (2026-12-09): order blocks are
+drawn 5 bars back (volume pivot), liquidity pools from their first contact
+(2 contacts + 10 confirmation bars later), trendlines 14 bars back
+(backpaint=true by default). FVG, SSL and RSI are not drawn back. On a
+historical chart the back-drawn objects sit exactly at turning points
+because they were placed there afterwards. So every test below starts the
+clock at the bar an element becomes KNOWABLE.
+
+Question: from that bar, does the element say more about where price goes
+than a random level at the same distance? This is a forecast test, not a
+trading rule; a positive answer would need its own registered rule.
+
+Method shared by P1-P2: 1h real Binance candles (not Heikin Ashi) for the
+price path, 25 majors, train 2021-2024 only. For every event, 5 matched
+controls: same coin, same calendar year, random bar, a level at the same
+ATR(20) distance on the same side. Effect = event rate - control rate,
+95% CI by bootstrap over coin-months. Called INFORMATIVE only if the CI
+excludes zero AND the effect is at least 3 percentage points.
+
+P1, FVG fill. Bullish FVG at bar t: low[t] > high[t-2] and close[t-1] >
+high[t-2] (the indicator's detect(), threshold 0). Level = low[t], the gap's
+near edge. Event = a later low touches it within 48 bars. Bearish mirror.
+Prior: gaps get filled MORE often than random levels.
+Neighbourhood: 24 / 96 bars; 4h bars.
+
+P2, order-block reaction. Block confirmed at bar t as in strats/kamran.py
+(Heikin Ashi, volume pivot 5). Bullish zone [low[t-5], hl2[t-5]]. Wait for
+the first touch of the zone top within 240 bars; from that touch, event =
+price rises 1 ATR above the touch level before falling 1 ATR below it.
+Bearish mirror. Prior: blocks HOLD more often than random levels.
+Neighbourhood: race 0.5 / 2 ATR; 4h bars.
+
+P3, liquidity pools: registered as a question, NOT run. Needs a faithful
+port of the contact-counting logic first, checked against TradingView.
+
+---
+
 ## Results
 
 All figures: TRAIN 2021-2024 unless marked, `fill="pess"`, costs and funding
