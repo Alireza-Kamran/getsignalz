@@ -165,7 +165,9 @@ def run_book(book, now_ms, ledger_dir, hl, targets_fn, refresh_fn, strategies_mo
     due_plan = allowed and bar_s not in st.signals
     due_exec = bar_s in st.signals and bool(st.incomplete(bar_s))
     if not (due_nav or due_plan or due_exec):
-        log(book, f"nothing due (nav {today.date()} done; decision {bar_s} done or not yet allowed)")
+        nav_why = "done" if str(today.date()) in st.nav_dates else "before Genesis"
+        plan_why = "done" if bar_s in st.signals else "before Genesis"
+        log(book, f"nothing due (NAV {today.date()}: {nav_why}; decision {bar_s}: {plan_why})")
         return
     _accrue_funding(L, st, now_ms, hl)
     st = bk.project(L.events())
