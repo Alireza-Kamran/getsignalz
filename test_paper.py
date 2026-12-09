@@ -187,6 +187,8 @@ notes = [e["data"] for e in events() if e["type"] == "Note"]
 check("Dec 12 never ran -> one Note naming exactly that day",
       len(notes) == 1 and notes[0]["dates"] == ["2026-12-12"], notes)
 check("Genesis records the code commit", len(events()[0]["data"]["code"]) >= 7)
+check("every decision records the commit that made it",
+      all(len(e["data"].get("code", "")) >= 7 for e in events() if e["type"] == "SignalEmitted"))
 
 print("── data not ready ──")
 TMP3 = tempfile.mkdtemp(prefix="paper-stale-")

@@ -130,6 +130,7 @@ def _plan(book, bar, st, hl, targets_fn):
         "scores": {c: str(Decimal(str(v)).quantize(Decimal("0.000001"))) for c, v in scores.items()},
         "mids": {c: str(mids[c]) for c in coins},
         "target_sz": target_sz, "orders": orders, "skipped_below_min": skipped,
+        "code": _version(),
     }
 
 
