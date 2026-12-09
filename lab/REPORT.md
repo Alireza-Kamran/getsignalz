@@ -34,6 +34,13 @@ train +19.7%/yr, Sharpe 1.31, 54% of months positive;
 4. Nothing directional on 25 majors reached 60% positive months even
    in-sample. "Rising every month" is not available from this kind of rule.
 
+5. Round 3 (2026-12-09, order flow and positioning): nothing passed. The
+   two cross-sectional ideas, taker flow (G, Sharpe 1.13, t 2.27) and
+   fading the retail crowd (H, Sharpe 0.96, t 1.66), are the first whose
+   every variant is positive, yet both miss the gate and G leans on three
+   coins. Following large accounts (I) and OI-confirmed breakouts (J) have
+   nothing. Next evidence should be forward paper trading of G and H.
+
 ## Reproduce
 
     /opt/bots-venv/bin/python -m lab.data fetch      # ~3 min, once
@@ -41,6 +48,7 @@ train +19.7%/yr, Sharpe 1.31, 54% of months positive;
     /opt/bots-venv/bin/python -m lab.check_s2_port   # port == strategy2.signal
     /opt/bots-venv/bin/python -m lab.run_h0          # and run_a, run_b, run_c, run_d
     /opt/bots-venv/bin/python -m lab.run_f train
+    /opt/bots-venv/bin/python -m lab.run_g          # and run_hi, run_j (round 3)
     /opt/bots-venv/bin/python -m lab.portfolio train
     /opt/bots-venv/bin/python -m lab.portfolio validate
     /opt/bots-venv/bin/python -m lab.gates

@@ -219,6 +219,76 @@ on, 25 coins. Run 2026-11-12.
 - `lab.check_s2_port`: lab S2 signals == strategy2.signal, 215 of 215, once a
   live rounding artefact is reproduced (below).
 
+### G — cross-sectional taker flow: PROMISING, DID NOT PASS the train gate
+
+Run 2026-12-09, train 2021-2024, gross 1.0 dollar neutral, costs + funding on.
+
+| variant | ann | Sharpe | t | maxDD | mo+ | x2 cost Sharpe |
+|---|---|---|---|---|---|---|
+| **primary 7d, fifths, weekly** | +39.3% | +1.13 | **+2.27** | -40.5% | 67% | +1.01 |
+| window 3d | +32.3% | +0.99 | +1.97 | -35.5% | 60% | +0.85 |
+| window 14d | +19.1% | +0.55 | +1.09 | -49.6% | 60% | +0.47 |
+| thirds | +14.4% | +0.49 | +0.97 | -46.2% | 62% | +0.37 |
+| daily rebalance | +50.2% | +1.43 | +2.87 | -30.6% | 73% | +1.16 |
+
+- Primary positive every train year (+52 / +39 / +29 / +39%). All four
+  neighbours positive: a plateau, not a lonely peak. Survives double costs.
+  Lag checked: weights decided at the close of t earn t -> t+1 (engine.py).
+- Fails the proposed gate (set 2026-11-12, NOT moved after this result):
+  t 2.27 < 3.0; at the 15% vol target maxDD ~-17.5% (< -12%) and worst
+  month ~-12.2% (< -6%).
+- Concentrated: DOGE, FIL, SOL give 73% of gross P&L; without them +0.43 of
+  +1.58. 16 of 25 coins contribute positively. Universe is today's
+  survivors (17 coins in 2021).
+- Not sent to validation. The daily-rebalance neighbour is better but is a
+  neighbour; promoting it now would be choosing the peak after looking.
+  If pursued, it is a NEW registration (e.g. G as one sleeve of a book),
+  judged on a new year, not a rescue of this one.
+
+### H — fade the crowd: POSITIVE PLATEAU, DID NOT PASS
+
+Run 2026-12-09, train 2022-2024 (positioning starts 2021-12), lagged 1 day.
+
+| variant | ann | Sharpe | t | maxDD | mo+ | x2 cost Sharpe |
+|---|---|---|---|---|---|---|
+| **primary z90, fifths, weekly** | +23.0% | +0.96 | **+1.66** | -27.9% | 53% | +0.77 |
+| z 30 | +25.1% | +1.04 | +1.81 | -42.7% | 53% | +0.82 |
+| z 180 | +22.6% | +0.99 | +1.72 | -17.5% | 58% | +0.83 |
+| raw ratio | +30.5% | +1.35 | +2.34 | -15.7% | 64% | +1.22 |
+| thirds | +17.0% | +0.91 | +1.58 | -25.9% | 50% | +0.73 |
+
+- Every variant positive, but the primary lost 19% in 2023 and 2024 (+84%)
+  carries it. t 1.66 and 53% positive months fail the gate. Not validated.
+
+### I — follow the large accounts: REJECTED
+
+Primary Sharpe +0.06, t +0.11; z 30 +0.26, z 180 -0.51, top-trader ACCOUNT
+ratio -0.74. Nothing here, in any variant.
+
+### J — OI confirms a breakout: REJECTED
+
+| set (1d A primary, 2022-2024, pess fills) | n | meanR | t |
+|---|---|---|---|
+| A itself (control) | 295 | +0.031 | 0.51 |
+| **J primary: OI up 7d** | 260 | **+0.055** | **0.82** |
+| complement: OI fell 7d | 218 | -0.024 | -0.33 |
+| OI up 3d / 14d / >5% | 264 / 260 / 234 | +0.019 / +0.014 / +0.028 | 0.28 / 0.22 / 0.39 |
+
+- The gap to the complement is small, and by year J is -0.05R / +0.32R /
+  -0.13R: one good year. Every neighbour is weaker than the primary and close
+  to A itself. OI is not the reason for anything.
+
+### Round 3 summary (2026-12-09)
+
+- Nothing passed. G (Sharpe 1.13, t 2.27) and H (0.96, t 1.66) are the first
+  families whose every neighbour is positive, but both miss the pre-set gate
+  and G is concentrated (DOGE, FIL, SOL = 73%).
+- G vs H daily correlation 2022-2024: +0.43 (weekly +0.46). A G+H book would
+  be built after reading both and gains little (~1.24 est.); not registered.
+- Recommended next evidence is FORWARD, not another reading of the past:
+  paper-trade G and H primaries unchanged from now on (Phase 3 incubation),
+  on data no one has seen. 2025 stays unspent by round 3.
+
 ### H0 — S2 as deployed: REJECTED, negative expectancy
 - n=1026, WR 25.2%, mean -0.178R, t=-3.60, negative in every year 2021-2025.
   Still negative with costs removed (-0.084R).
@@ -282,3 +352,5 @@ on, 25 coins. Run 2026-11-12.
 Round 1: 38 variants read on train (A 14, D 10, C 7, B 7). One frozen book
 judged on validate, once.
 Round 2: 7 variants read on train (F). None sent to validate.
+Round 3: G 5, H 5, I 4, J 5 (+1 control) variants read on train (2026-12-09).
+None sent to validate. Cumulative variants read on train: 64.
