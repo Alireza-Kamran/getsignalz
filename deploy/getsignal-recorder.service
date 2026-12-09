@@ -1,0 +1,26 @@
+# Hyperliquid mainnet market-data recorder (public data, no secrets).
+# Install: deploy/install_recorder.sh   (copies code to /opt/getsignal, not run from the git tree)
+[Unit]
+Description=GetSignal market-data recorder (Hyperliquid mainnet trades + L2)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=getsignal
+Group=getsignal
+Environment=GETSIGNAL_DATA=/srv/getsignal-data/hl
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/opt/bots-venv/bin/python -I /opt/getsignal/recorder.py
+Restart=always
+RestartSec=10
+# hardening: read-only system, writes only to its data dir
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/getsignal-data
+MemoryMax=300M
+CPUQuota=50%
+
+[Install]
+WantedBy=multi-user.target
