@@ -34,7 +34,9 @@ EDITABLE_FILES = [
     "backtest.py",
 ]
 
-PROTECTED_STRINGS = [_PK, _ACCT]
+# Empty values (no env file, e.g. CI) are dropped: "" is "in" every string and
+# would reject every proposed change.
+PROTECTED_STRINGS = [s for s in (_PK, _ACCT) if s]
 
 MAX_CHANGES = 12
 

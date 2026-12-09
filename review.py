@@ -594,10 +594,10 @@ def _untracked_source(git):
     """Root-level *.py that git does not yet track — the files `add -u` misses.
 
     `git ls-files --others --exclude-standard` lists untracked files with
-    .gitignore applied, which is the whole safety property here: config.py holds
-    the API keys and is ignored on line 2 of .gitignore, so it can never appear
-    in this list. Anything that weakens or removes --exclude-standard commits
-    the secrets.
+    .gitignore applied, which is the whole safety property here. Secrets live
+    outside the repo since 2026-12-09 (/etc/getsignal/secrets.env, read by
+    config.py), and *.env is ignored as a second fence. Anything that weakens
+    or removes --exclude-standard could still commit a stray secret file.
 
     Root level only, and .py only. The bot's importable surface and its tests
     all live in the repo root; everything nested is either __pycache__ or the
@@ -706,9 +706,10 @@ def version_push(repo="/root/trade", do_push=True):
         # a file. Root-level *.py only: that is exactly the set the running
         # process imports and the tests it is checked by.
         #
-        # --exclude-standard is what keeps this safe -- it honours .gitignore,
-        # where config.py (API keys) sits on the first line. Dropping that flag
-        # would commit the secrets. Pinned by test_git_add_new.py.
+        # --exclude-standard is what keeps this safe -- it honours .gitignore
+        # (*.env, logs, state). Secrets are outside the repo since 2026-12-09.
+        # Dropping that flag could commit a stray secret file.
+        # Pinned by test_git_add_new.py.
         _new = _untracked_source(_git)
         if _new:
             _git("add", *_new)

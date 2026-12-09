@@ -143,9 +143,13 @@ check("add -u is still there (this supplements, not replaces)",
 check("NOT switched to the unsafe blanket add -A", '"add", "-A"' not in SRC)
 
 # ── The live repo: the files that prompted this must now be committable ──────
-real = git_in("/root/trade")
+real_root = "/root/trade"
+real = git_in(real_root)
 live_new = _untracked_source(real)
-check("live repo: config.py never listed", "config.py" not in live_new)
+check("live repo: no env/secret file listed",
+      not any(f.endswith(".env") or f == "secrets.env" for f in live_new))
+check("live repo: config.py holds no key literal (secrets moved to /etc/getsignal)",
+      "PRIVATE_KEY = \"0x" not in open(os.path.join(real_root, "config.py")).read())
 check("live repo: no nested paths", not any("/" in f for f in live_new))
 check("live repo: every entry is a .py", all(f.endswith(".py") for f in live_new))
 
