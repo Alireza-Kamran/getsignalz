@@ -259,6 +259,31 @@ on, 25 coins. Run 2026-11-12.
 - `lab.check_s2_port`: lab S2 signals == strategy2.signal, 215 of 215, once a
   live rounding artefact is reproduced (below).
 
+### P — the owner's levels as path forecasts: NO INFORMATION (2026-12-09)
+
+Train 2021-2024, 25 majors, 5 matched random-level controls per event,
+bootstrap CI over coin-months.
+
+| test | n | event | control | effect | 95% CI |
+|---|---|---|---|---|---|
+| **P1 FVG fill, 1h, 48 bars** | 129,921 | 89.5% | 89.2% | +0.3pp | [+0.1, +0.5] |
+| 24 / 96 bars | ~130k | 85.3 / 92.4% | 84.6 / 92.3% | +0.7 / +0.1pp | tiny |
+| 4h, 48 bars | 32,318 | 89.2% | 89.2% | +0.0pp | [-0.4, +0.4] |
+| **P2 order block holds, 1h, 1 ATR** | 40,264 | 51.5% | 51.6% | -0.1pp | [-0.6, +0.4] |
+| 0.5 / 2 ATR | ~40k | 49.3 / 50.4% | 49.1 / 50.5% | +0.1 / -0.1pp | span 0 |
+| 4h, 1 ATR | 10,251 | 52.2% | 51.3% | +1.0pp | [-0.1, +2.0] |
+
+- "Nine gaps in ten get filled" is true and means nothing: a random level
+  at the same distance is touched as often. The gap's edge is close to
+  price by construction.
+- Order blocks hold on first return about half the time, like any level.
+- 15,771 blocks were already inside the zone at confirmation (skipped).
+- With the repaint audit this explains the indicator's FEEL of foresight:
+  on history its boxes are drawn at turns after the fact, and the levels
+  left on the chart get touched at rates any level would.
+- The only element with measured content remains SSL-200 (C1: real in
+  train, failed 2025). P3 (liquidity pools) still needs a faithful port.
+
 ### G — cross-sectional taker flow: PROMISING, DID NOT PASS the train gate
 
 Run 2026-12-09, train 2021-2024, gross 1.0 dollar neutral, costs + funding on.
@@ -394,3 +419,4 @@ judged on validate, once.
 Round 2: 7 variants read on train (F). None sent to validate.
 Round 3: G 5, H 5, I 4, J 5 (+1 control) variants read on train (2026-12-09).
 None sent to validate. Cumulative variants read on train: 64.
+Round 4: P 8 forecast tests (P1 4, P2 4), not trading rules. All null.
