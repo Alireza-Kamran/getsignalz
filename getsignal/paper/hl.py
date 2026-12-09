@@ -31,8 +31,8 @@ def l2book(coin):
     return b
 
 
-def mids():
-    return post({"type": "allMids"})
+def mids(tries=4):
+    return post({"type": "allMids"}, tries=tries)
 
 
 def sz_decimals():

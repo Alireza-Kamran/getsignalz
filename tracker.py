@@ -483,7 +483,7 @@ def _dashboard_text(state, tracked_with_prices, current_balance=None):
     try:
         from getsignal.paper import public as paper_public
         parts.append(paper_public.dashboard_section(
-            paper_public.summaries(), datetime.now(timezone.utc)) + "\n")
+            paper_public.summaries(), datetime.now(timezone.utc), _paper_mids()) + "\n")
     except Exception as e:
         # Never take the pinned message down for the paper block: say so.
         print(f"[tracker] paper section error: {type(e).__name__}: {e}")
@@ -528,6 +528,24 @@ def _dashboard_text(state, tracked_with_prices, current_balance=None):
 
 
 PAPER_POSTS_F = os.path.join(_REPO, ".paper_posts.json")
+_paper_px = {"at": 0.0, "mids": None}
+
+
+def _paper_mids():
+    """Hyperliquid MAINNET mids for the paper books (the bot's own client is
+    testnet). One try, cached 30 s so the pin and the basket posts share one
+    request per loop; on failure None, and the texts fall back to the
+    official 00:00 marks and say so. Never blocks the loop for long."""
+    if time.time() - _paper_px["at"] < 30:
+        return _paper_px["mids"]
+    try:
+        from getsignal.paper import hl as paper_hl
+        _paper_px["mids"] = paper_hl.mids(tries=1)
+    except Exception as e:
+        print(f"[tracker] paper mids unavailable: {type(e).__name__}")
+        _paper_px["mids"] = None
+    _paper_px["at"] = time.time()
+    return _paper_px["mids"]
 
 
 def publish_paper():
@@ -535,7 +553,8 @@ def publish_paper():
     Runs on the 60 s loop; reads two small ledgers. Never raises."""
     try:
         from getsignal.paper import public as paper_public
-        for act, key in paper_public.publish(tg.send, tg.edit, PAPER_POSTS_F):
+        for act, key in paper_public.publish(tg.send, tg.edit, PAPER_POSTS_F,
+                                             mids=_paper_mids()):
             print(f"[tracker] paper post {act}: {key}")
     except Exception as e:
         tb = traceback.extract_tb(e.__traceback__)

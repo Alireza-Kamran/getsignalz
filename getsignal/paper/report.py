@@ -46,6 +46,8 @@ def summarize(path):
         "turnover": sum((D(f["notional"]) for f in fills), Decimal(0)),
         "floored": sum(1 for f in fills if f["floor_applied"]),
         "n_fills": len(fills),
+        "cash": st.cash,
+        "positions": pos,
         "longs": sum(1 for s in pos.values() if s > 0),
         "shorts": sum(1 for s in pos.values() if s < 0),
         "last_plan": sigs[-1] if sigs else None,

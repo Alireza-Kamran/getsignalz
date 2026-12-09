@@ -51,7 +51,7 @@ def _grid(rows, books):
     """<pre> table: one column per book, headed by its product name."""
     names = [brand.strategy_name(b) for b in books]
     w0 = max(len(r[0]) for r in rows)
-    cw = max(10, *(len(n) + 1 for n in names), *(len(v) + 1 for r in rows for v in r[1:]))
+    cw = max(11, *(len(n) + 1 for n in names), *(len(v) + 1 for r in rows for v in r[1:]))
     head = " " * w0 + "".join(n.rjust(cw) for n in names)
     body = "\n".join(r[0].ljust(w0) + "".join(v.rjust(cw) for v in r[1:]) for r in rows)
     return f"<pre>{head}\n{body}</pre>"
@@ -65,29 +65,58 @@ def next_rebalance(now):
     return d
 
 
-def _books_block(sums):
+def _usd(x):
+    return f"{'+' if x >= 0 else '-'}${abs(x):,.2f}"
+
+
+def live_nav(cash, positions, mids):
+    """NAV at live mids: cash + sum(size * mid). None if any open coin has
+    no price -- a partial live NAV is a wrong number, not a rough one."""
+    if not mids or any(c not in mids for c in positions):
+        return None
+    return cash + sum((sz * D(mids[c]) for c, sz in positions.items()), Decimal(0))
+
+
+def _books_block(sums, mids=None, today=None):
+    """-> (text, is_live). Live P&L at market mids when every book can be
+    priced; otherwise the official 00:00 marks, and the caller says which."""
     good = [s for s in sums if s["ok"]]
     bad = [s for s in sums if not s["ok"]]
-    out = []
+    out, live = [], False
     if good:
-        rows = [
-            ("NAV", *[f"{s['last_mark'][1]:,.0f}" if s["last_mark"] else f"{s['nav0']:,.0f}" for s in good]),
-            ("Return", *[_pct(s["ret"]) if s["ret"] is not None else "+0.00%" for s in good]),
-            ("Max DD", *[_dd(s["maxdd"]) for s in good]),
-            ("Open", *[f"{s['longs']}L {s['shorts']}S" for s in good]),
-        ]
+        navs = [live_nav(s["cash"], s["positions"], mids) for s in good]
+        if all(v is not None for v in navs):
+            live = True
+            rows = [("P&L", *[_usd(v - s["nav0"]) for v, s in zip(navs, good)]),
+                    ("Return", *[_pct(v / s["nav0"] - 1) for v, s in zip(navs, good)])]
+            if today and all(s["last_mark"] and s["last_mark"][0] == today for s in good):
+                rows.append(("Today", *[_pct(v / s["last_mark"][1] - 1) for v, s in zip(navs, good)]))
+            rows.append(("NAV", *[f"{v:,.2f}" for v in navs]))
+        else:
+            rows = [
+                ("NAV", *[f"{s['last_mark'][1]:,.0f}" if s["last_mark"] else f"{s['nav0']:,.0f}" for s in good]),
+                ("Return", *[_pct(s["ret"]) if s["ret"] is not None else "+0.00%" for s in good]),
+            ]
+        rows += [("Max DD", *[_dd(s["maxdd"]) for s in good]),
+                 ("Open", *[f"{s['longs']}L {s['shorts']}S" for s in good])]
         out.append(_grid(rows, [s["book"] for s in good]))
     for s in bad:
         out.append(f"⛔️ <b>{brand.strategy_name(s['book'])}</b>  ledger check failed")
-    return "\n".join(out)
+    return "\n".join(out), live
 
 
-def dashboard_section(sums, now):
-    """The paper part of the pinned dashboard."""
+def dashboard_section(sums, now, mids=None):
+    """The paper part of the pinned dashboard. Live when `mids` (Hyperliquid
+    MAINNET mids) are given and cover every open coin."""
     lines = ["📝 <b>دفترهای آزمایشی</b>", "📝 <b>Paper books</b>"]
     if not sums:
         return "\n".join(lines + ["<pre>starting</pre>"])
-    lines.append(_books_block(sums))
+    block, live = _books_block(sums, mids, now.strftime("%Y-%m-%d"))
+    lines.append(block)
+    if live:
+        lines += ["🟢 زنده با قیمت لحظه ای بازار", f"<i>🟢 Live at market prices · {now:%H:%M} UTC</i>"]
+    else:
+        lines += ["ارزش گذاری رسمی ساعت ۰۰:۰۰", "<i>Official 00:00 UTC valuation</i>"]
     lines += [PAPER_FA, "و هیچ پول واقعی درگیر نیست", PAPER_EN, "No real money involved"]
     good = [s for s in sums if s["ok"]]
     start = min(s["start_ms"] for s in good) if good else None
@@ -108,7 +137,7 @@ def daily_section(sums):
     good = [s for s in sums if s["ok"] and s["last_mark"]]
     if not good:
         lines += ["اولین ارزش گذاری ساعت ۰۰:۰۰ است", "First valuation at 00:00 UTC"]
-        return "\n".join(lines + [_books_block(sums)] if sums else lines)
+        return "\n".join(lines + [_books_block(sums)[0]] if sums else lines)
     rows = [
         ("Day", *[_pct(s["day"]) for s in good]),
         ("Total", *[_pct(s["ret"]) for s in good]),
@@ -121,7 +150,7 @@ def daily_section(sums):
     return "\n".join(lines)
 
 
-def basket_post(book, week, sig, sig_hash, opened, week_ret, closed):
+def basket_post(book, week, sig, sig_hash, opened, week_ret, closed, basis=None):
     """One weekly basket: posted when the rebalance is filled, edited daily,
     finalised when the next rebalance replaces it."""
     name = brand.strategy_name(book)
@@ -138,7 +167,9 @@ def basket_post(book, week, sig, sig_hash, opened, week_ret, closed):
         wk = f"{_pct(week_ret)}   final"
     else:
         status = ["🟢 <b>هفته جاری</b>", "🟢 <b>Week in progress</b>"]
-        wk = f"{_pct(week_ret)}   live" if week_ret is not None else "—   from the first mark"
+        # Say which number this is: "live" only when it IS live.
+        wk = {"live": f"{_pct(week_ret)}   live",
+              "mark": f"{_pct(week_ret)}   at 00:00 UTC"}.get(basis, "—")
     return "\n".join([
         brand.mark_line(f"{name} W{week}"),
         "",
@@ -159,8 +190,9 @@ def basket_post(book, week, sig, sig_hash, opened, week_ret, closed):
     ])
 
 
-def baskets(path):
-    """-> [(key, text, is_latest)] for every fully filled decision in a ledger."""
+def baskets(path, mids=None):
+    """-> [(key, text, is_latest)] for every fully filled decision in a ledger.
+    The open week is priced at `mids` when they cover it, else at the last mark."""
     ok = verify(path)[0]
     if not ok:
         return []
@@ -176,14 +208,21 @@ def baskets(path):
         if st.incomplete(bar):
             continue                                  # still executing
         nav_open = D(sig["nav"])
+        basis = None
         if i + 1 < len(sigs):
             week_ret, closed = D(sigs[i + 1]["data"]["nav"]) / nav_open - 1, True
         else:
-            later = [m for m in marks if m["seq"] > e["seq"]]
-            week_ret = (D(later[-1]["data"]["nav"]) / nav_open - 1) if later else None
             closed = False
+            lv = live_nav(st.cash, st.positions(), mids)
+            later = [m for m in marks if m["seq"] > e["seq"]]
+            if lv is not None:
+                week_ret, basis = lv / nav_open - 1, "live"
+            elif later:
+                week_ret, basis = D(later[-1]["data"]["nav"]) / nav_open - 1, "mark"
+            else:
+                week_ret = None
         opened = datetime.fromtimestamp(e["ts"] / 1000, timezone.utc).strftime("%d %b %Y")
-        text = basket_post(book, i + 1, sig, e["hash"], opened, week_ret, closed)
+        text = basket_post(book, i + 1, sig, e["hash"], opened, week_ret, closed, basis)
         out.append((f"{book}:{bar}", text, i + 1 == len(sigs)))
     return out
 
@@ -192,7 +231,7 @@ def _digest(text):
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
-def publish(send, edit, store_path, dir_=None):
+def publish(send, edit, store_path, dir_=None, mids=None):
     """Post each new weekly basket once, keep posted ones current.
 
     send(text) -> message id or None; edit(id, text) -> True / False.
@@ -210,7 +249,7 @@ def publish(send, edit, store_path, dir_=None):
         p = os.path.join(d, f"{b}.jsonl")
         if not os.path.exists(p):
             continue
-        for key, text, latest in baskets(p):
+        for key, text, latest in baskets(p, mids):
             rec = store.get(key)
             if rec is None:
                 if not latest:

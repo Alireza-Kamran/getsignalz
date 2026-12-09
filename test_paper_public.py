@@ -110,7 +110,7 @@ def edit(mid, text):
 
 
 STORE = os.path.join(TMP, "posts.json")
-pub = lambda: public.publish(send, edit, STORE, TMP)
+pub = lambda: public.publish(send, edit, STORE, TMP, mids=hl.mids())
 
 print("── before any trade ──")
 run.genesis("G", ms("2026-12-09 05:30"), TMP, ["ETH", "BTC", "SOL"], {"family": "G"})
@@ -138,6 +138,33 @@ step("2026-12-11 00:10")
 acts = pub()
 check("a new daily mark edits the live W1 post", acts == [("edited", "G:2026-12-09")], acts)
 check("W1 now shows a live weekly return", "live" in edits[-1][1] and "+" in edits[-1][1])
+
+print("── live P&L on the pin ──")
+now11 = datetime(2026, 12, 11, 9, tzinfo=timezone.utc)
+sm = public.summaries(TMP)
+dl = public.dashboard_section(sm, now11, hl.mids())
+style("dashboard (live)", dl)
+lv = public.live_nav(sm[0]["cash"], sm[0]["positions"], hl.mids())
+check("live NAV = cash + positions at mids", lv is not None and f"{lv:,.2f}" in dl, (lv,))
+check("live P&L in dollars against the start", public._usd(lv - Decimal("10000")) in dl, dl)
+check("live block says it is live, with the time", "Live at market prices · 09:00 UTC" in dl)
+check("Today row is there when the last mark is today's", "Today" in dl)
+hl.mid["SOL"] = "107"
+dl2 = public.dashboard_section(public.summaries(TMP), now11, hl.mids())
+check("a price move changes the pin without any new ledger event", dl2 != dl)
+hl.mid["SOL"] = "105"
+partial = {k: v for k, v in hl.mids().items() if k != "SOL"}
+dp = public.dashboard_section(public.summaries(TMP), now11, partial)
+check("a missing price -> no live numbers, says official 00:00",
+      "Live at" not in dp and "Official 00:00 UTC valuation" in dp and "P&L" not in dp)
+dn = public.dashboard_section(public.summaries(TMP), now11, None)
+check("no prices at all -> same honest fallback", "Official 00:00 UTC valuation" in dn)
+sent_n, edit_n = len(sent), len(edits)
+acts = public.publish(send, edit, STORE, TMP, mids=None)
+check("basket without prices says 'at 00:00', never 'live'",
+      acts == [("edited", "G:2026-12-09")] and "at 00:00 UTC" in edits[-1][1] and "live" not in edits[-1][1].split("Week")[1][:30],
+      acts)
+pub()
 
 daily1 = public.daily_section(public.summaries(TMP))
 style("daily (with marks)", daily1)
