@@ -2,6 +2,7 @@
 # Install: deploy/install_recorder.sh   (copies code to /opt/getsignal, not run from the git tree)
 [Unit]
 Description=GetSignal market-data recorder (Hyperliquid mainnet trades + L2)
+OnFailure=getsignal-notify@%n.service
 After=network-online.target
 Wants=network-online.target
 

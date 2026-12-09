@@ -1,0 +1,13 @@
+# Hourly: the run does only what is due (funding, the 00:00 NAV mark, the
+# Wednesday-close rebalance) and is a no-op otherwise. Hourly, not daily, so
+# a decision that waits for Binance to publish data is retried soon.
+[Unit]
+Description=Hourly GetSignal paper engine
+
+[Timer]
+OnCalendar=*-*-* *:10:00 UTC
+Persistent=true
+AccuracySec=30s
+
+[Install]
+WantedBy=timers.target

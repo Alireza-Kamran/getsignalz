@@ -1,0 +1,30 @@
+# Paper engine: books G and H on Hyperliquid MAINNET prices and order books.
+# No keys: public info API only. Everything it does is written to the
+# hash-chained ledgers in /srv/getsignal-data/paper. Triggered by the .timer.
+[Unit]
+Description=GetSignal paper engine (books G, H)
+After=network-online.target
+Wants=network-online.target
+OnFailure=getsignal-notify@%n.service
+
+[Service]
+Type=oneshot
+User=getsignal
+Group=getsignal
+Environment=GETSIGNAL_PAPER=/srv/getsignal-data/paper
+Environment=LAB_CACHE=/srv/getsignal-data/labcache
+ExecStart=/opt/bots-venv/bin/python -I /opt/getsignal/app/paper_run.py
+TimeoutStartSec=45min
+Nice=10
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+ReadWritePaths=/srv/getsignal-data
+MemoryMax=1500M
+CPUQuota=80%

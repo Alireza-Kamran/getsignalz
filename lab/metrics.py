@@ -21,9 +21,12 @@ A row for day D is complete only at D+1 00:00 UTC. Callers must lag it by one
 day before acting on it; `load()` returns it un-lagged and says so here.
 
 The raw 5-minute archives are parsed in memory and not kept (44k files).
-A day that 404s is stored as an all-NaN row so it is not requested again; a
-day that fails for any OTHER reason is not stored, so a network error can
-never be mistaken for "no data".
+A day that 404s is stored as an all-NaN row so it is not requested again --
+but only once it is older than RECENT_DAYS: Binance publishes a day's dump
+some hours after it ends, so a 404 for yesterday usually means "not yet",
+and caching it would turn a delay into a permanent hole (live use). A day
+that fails for any OTHER reason is not stored, so a network error can never
+be mistaken for "no data".
 """
 import io
 import os
@@ -39,6 +42,9 @@ from lab import data
 
 URL = "https://data.binance.vision/data/futures/um/daily/metrics/%s/%s-metrics-%s.zip"
 FIRST = pd.Timestamp("2021-12-01")
+RECENT_DAYS = 3         # a 404 this recent is "not published yet", not "no data"
+HEAL_DAYS = 45          # all-NaN rows this recent are asked for again (they may
+                        # have been cached by older code before publication)
 COLS = ["oi", "oi_value", "ls_acct", "ls_top_acct", "ls_top_pos", "taker_ratio"]
 RAW = {"sum_open_interest": "oi", "sum_open_interest_value": "oi_value",
        "count_long_short_ratio": "ls_acct",
@@ -84,25 +90,32 @@ def fetch(coins=None, workers=16):
         sym = coin + "USDT"
         have = pd.read_pickle(_path(coin)) if os.path.exists(_path(coin)) else pd.DataFrame(columns=COLS)
         start = max(FIRST, data.load(coin).index[0].normalize())
-        want = [d for d in pd.date_range(start, yesterday, freq="D") if d not in have.index]
-        ok = miss = err = 0
+        heal_from = yesterday - pd.Timedelta(days=HEAL_DAYS)
+        holes = set(have.index[have[COLS].isna().all(axis=1) & (have.index >= heal_from)])
+        want = [d for d in pd.date_range(start, yesterday, freq="D")
+                if d not in have.index or d in holes]
+        ok = miss = err = pending = 0
         rows = {}
+        recent = yesterday - pd.Timedelta(days=RECENT_DAYS - 1)
         with ThreadPoolExecutor(workers) as ex:
             for res in ex.map(lambda d: _one(sym, d), want):
                 if res is None:
                     err += 1
+                elif res[1] is None and res[0] >= recent:
+                    pending += 1        # not published yet: ask again next run
                 elif res[1] is None:
                     miss += 1
-                    rows[res[0]] = {c: np.nan for c in COLS}
+                    if res[0] not in holes:          # a known hole stays as it is
+                        rows[res[0]] = {c: np.nan for c in COLS}
                 else:
                     ok += 1
                     rows[res[0]] = res[1]
         if rows:
             new = pd.DataFrame.from_dict(rows, orient="index")[COLS]
-            have = pd.concat([have, new]).sort_index()
+            have = pd.concat([have.drop(index=[d for d in rows if d in have.index]), new]).sort_index()
             have.to_pickle(_path(coin))
-        print("%-5s wanted %5d  ok %5d  404 %4d  errors %3d  -> %d days cached" % (
-            coin, len(want), ok, miss, err, len(have)), flush=True)
+        print("%-5s wanted %5d  ok %5d  404 %4d  pending %d  errors %3d  -> %d days cached" % (
+            coin, len(want), ok, miss, pending, err, len(have)), flush=True)
 
 
 def load(coin, end=None):

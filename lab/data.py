@@ -41,7 +41,9 @@ import numpy as np
 import pandas as pd
 import requests
 
-CACHE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
+# LAB_CACHE lets a service (the paper engine, user `getsignal`) keep its own
+# copy instead of writing into the research cache in the repo.
+CACHE = os.environ.get("LAB_CACHE") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "cache")
 RAW = os.path.join(CACHE, "raw")
 
 VISION = "https://data.binance.vision/data/futures/um/monthly"
@@ -79,12 +81,24 @@ def _months():
     return out
 
 
-def _fetch_zip(url, path):
-    """Download once. Returns 'cached' | 'ok' | 'missing' | 'error:<why>'.
+SETTLE_DAYS = 10    # Binance publishes a month's archive in its first days
+
+
+def _month_settled(y, m):
+    """True once the month ended SETTLE_DAYS ago: only then is a 404 final."""
+    nxt = datetime(y + (m == 12), m % 12 + 1, 1, tzinfo=timezone.utc)
+    return (datetime.now(timezone.utc) - nxt).days >= SETTLE_DAYS
+
+
+def _fetch_zip(url, path, final=True):
+    """Download once. Returns 'cached' | 'ok' | 'missing' | 'pending' | 'error:<why>'.
 
     A 404 is a real answer (the coin was not listed that month) and is
-    remembered with an empty marker file so it is not re-requested forever;
-    any other failure is NOT cached, so a transient outage cannot be mistaken
+    remembered with an empty marker file so it is not re-requested forever --
+    but only for a settled month (`final`). Right after a month ends its
+    archive 404s because it is not published YET; caching that would turn a
+    delay into a permanent one-month hole (live use, not research). Any
+    other failure is NOT cached, so a transient outage cannot be mistaken
     for "no data existed".
     """
     if os.path.exists(path):
@@ -96,6 +110,8 @@ def _fetch_zip(url, path):
     except requests.RequestException as e:
         return "error:" + type(e).__name__
     if r.status_code == 404:
+        if not final:
+            return "pending"
         open(path + ".404", "w").close()
         return "missing"
     if r.status_code != 200:
@@ -127,10 +143,11 @@ def fetch(coins=None, workers=12, verbose=True):
             os.makedirs(os.path.join(RAW, kind, sym), exist_ok=True)
         for y, m in _months():
             tag = "%04d-%02d" % (y, m)
+            final = _month_settled(y, m)
             jobs.append(("%s/klines/%s/1h/%s-1h-%s.zip" % (VISION, sym, sym, tag),
-                         os.path.join(RAW, "klines", sym, tag + ".zip")))
+                         os.path.join(RAW, "klines", sym, tag + ".zip"), final))
             jobs.append(("%s/fundingRate/%s/%s-fundingRate-%s.zip" % (VISION, sym, sym, tag),
-                         os.path.join(RAW, "fundingRate", sym, tag + ".zip")))
+                         os.path.join(RAW, "fundingRate", sym, tag + ".zip"), final))
     counts = {}
     with ThreadPoolExecutor(workers) as ex:
         for res in ex.map(lambda j: _fetch_zip(*j), jobs):

@@ -1,0 +1,16 @@
+# Owner DM when a GetSignal unit fails:  OnFailure=getsignal-notify@%n.service
+# DynamicUser, and an env file holding ONLY the Telegram token and owner id,
+# never the trading key. Reads the failed unit's journal tail.
+[Unit]
+Description=Owner DM: %i failed
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+SupplementaryGroups=systemd-journal
+EnvironmentFile=/etc/getsignal/notify.env
+ExecStart=/opt/bots-venv/bin/python -I /opt/getsignal/app/getsignal/notify.py failed %i
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

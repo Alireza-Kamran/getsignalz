@@ -1,6 +1,7 @@
 # Recompress finished recorder hours gzip -> xz. Triggered by the .timer.
 [Unit]
 Description=GetSignal recorder compaction (finished hours gzip -> xz)
+OnFailure=getsignal-notify@%n.service
 
 [Service]
 Type=oneshot

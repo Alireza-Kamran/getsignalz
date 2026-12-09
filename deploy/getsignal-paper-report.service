@@ -1,0 +1,16 @@
+# Daily owner DM: the paper books recomputed from their ledgers (chain verified).
+[Unit]
+Description=GetSignal paper report to the owner
+OnFailure=getsignal-notify@%n.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+SupplementaryGroups=getsignal
+EnvironmentFile=/etc/getsignal/notify.env
+Environment=GETSIGNAL_PAPER=/srv/getsignal-data/paper
+ExecStart=/opt/bots-venv/bin/python -I /opt/getsignal/app/getsignal/notify.py paper-report
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true

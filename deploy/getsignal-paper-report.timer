@@ -1,0 +1,9 @@
+[Unit]
+Description=Daily GetSignal paper report (after the 00:10 run)
+
+[Timer]
+OnCalendar=*-*-* 00:45:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target
