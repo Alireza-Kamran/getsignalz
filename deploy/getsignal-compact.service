@@ -1,0 +1,18 @@
+# Recompress finished recorder hours gzip -> xz. Triggered by the .timer.
+[Unit]
+Description=GetSignal recorder compaction (finished hours gzip -> xz)
+
+[Service]
+Type=oneshot
+User=getsignal
+Group=getsignal
+Environment=GETSIGNAL_DATA=/srv/getsignal-data/hl
+ExecStart=/opt/bots-venv/bin/python -I /opt/getsignal/compact.py
+Nice=10
+IOSchedulingClass=idle
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/getsignal-data
+MemoryMax=400M

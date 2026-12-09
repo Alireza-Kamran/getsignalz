@@ -13,6 +13,9 @@ Storage: <DATA_DIR>/<channel>/YYYY-MM-DD/<channel>_HH.jsonl.gz
   Each flush (every FLUSH_S seconds) appends ONE complete gzip member, so a
   crash loses at most FLUSH_S seconds and never corrupts earlier data.
   Python's gzip module reads multi-member files transparently.
+  Finished hours are recompressed to <channel>_HH.jsonl.xz by compact.py
+  (~58% of the gzip size). Readers must accept both suffixes, and an hour
+  may briefly have both (late replayed rows not yet merged).
 
 Rows (compact keys):
   book   {"t": ms, "c": coin, "b": [[px, sz, n], ...], "a": [[px, sz, n], ...]}
@@ -29,6 +32,7 @@ server replays the most recent trades, so rows repeat around reconnects.
 Measured 2026-12-09 (20 coins): ~1.8 book rows/s at 120 B, ~13 trades/s at
 37 B -> about 60 MB/day, 1.8 GB/month.
 """
+import fcntl
 import gzip
 import json
 import os
@@ -81,12 +85,37 @@ class Buffer:
                 continue
             data = ("\n".join(json.dumps(r, separators=(",", ":")) for r in rows)
                     + "\n").encode()
-            with open(path, "ab") as f:
-                f.write(gzip.compress(data, compresslevel=6))
-                f.flush()
-                os.fsync(f.fileno())
+            append_locked(path, gzip.compress(data, compresslevel=6))
         self.rows = {}
         self.last_flush = time.time()
+
+
+def append_locked(path, blob):
+    """Append under an exclusive lock, to the file that is AT `path` now.
+
+    compact.py may read, merge and unlink an hour file. A writer that opened
+    it before the unlink would write into the orphaned inode and the rows
+    would vanish without a trace. So: lock, then check that the path still
+    names the inode we hold; if not, reopen (creating a fresh file that the
+    next compaction merges).
+    """
+    while True:
+        fd = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o644)
+        fcntl.flock(fd, fcntl.LOCK_EX)
+        try:
+            same = os.stat(path).st_ino == os.fstat(fd).st_ino
+        except FileNotFoundError:
+            same = False
+        if same:
+            break
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
+    try:
+        os.write(fd, blob)
+        os.fsync(fd)
+    finally:
+        fcntl.flock(fd, fcntl.LOCK_UN)
+        os.close(fd)
 
 
 class Stats:
@@ -147,7 +176,15 @@ def run_once(buf, stats):
             if now - last_health >= HEALTH_S:
                 stats.write()
                 last_health = now
-            msg = json.loads(ws.recv())
+            raw = ws.recv()
+            if not raw:
+                # websocket-client returns "" on a close frame: a disconnect,
+                # not a parse error. Name it so the gap row says what happened.
+                raise ConnectionError("server closed the socket")
+            try:
+                msg = json.loads(raw)
+            except ValueError:
+                continue        # a plain-text notice; never worth a reconnect
             ch = msg.get("channel")
             if ch == "l2Book":
                 row = _book_row(msg["data"])
