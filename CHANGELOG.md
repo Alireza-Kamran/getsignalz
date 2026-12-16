@@ -75,6 +75,15 @@ failed on every real close; it now snapshots at start. Fixed a permission regres
 
 ---
 
+## v1.68.28 — 2026-12-16
+
+**Stats:** 50 trades · WR: 34% · P&L: +62.9%
+
+⚠️ **Review incomplete — the nightly AI brain did not run.** No parameters were examined. Error: `claude CLI error (rc=1): Failed to authenticate: OAuth session expired and could not be refreshed
+`
+
+---
+
 ## v1.68.27 — 2026-12-15
 
 **Stats:** 50 trades · WR: 34% · P&L: +62.9%
